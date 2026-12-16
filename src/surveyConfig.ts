@@ -7,8 +7,9 @@
 //
 // While formAction is empty, nothing is sent anywhere: students still see the
 // thank-you screen, so the site can be tested safely before the form exists.
+import type { SurveyConfig } from "./lib/logic.ts";
 
-const SURVEY_CONFIG = {
+export const SURVEY_CONFIG: SurveyConfig = {
   formAction: "",
   fields: {
     lang: "",        // Language
@@ -25,7 +26,3 @@ const SURVEY_CONFIG = {
     comment: "",     // Q5 Comment
   },
 };
-
-if (typeof module !== "undefined") {
-  module.exports = { SURVEY_CONFIG };
-}

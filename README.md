@@ -27,38 +27,59 @@ There's an **English / 中文** switch at the top of every screen. Chinese-langu
 ## Switch on the website (one time)
 
 1. On GitHub, open the repo → **Settings** → **Pages**.
-2. Under "Build and deployment", choose **Deploy from a branch**, branch **main**, folder **/ (root)**, then **Save**.
-3. After a minute or two, the site is live at the link above.
+2. Under "Build and deployment", set **Source** to **GitHub Actions**.
+3. That's it. Every push to `main` runs the automatic checks and then publishes the site. You can follow each run in the **Actions** tab. A minute or two after a run turns green, the site at the link above is updated.
+
+If the checks fail, nothing is published and the live site stays as it was.
+
+> **Already switched Pages on with "Deploy from a branch"?** Change the Source to **GitHub Actions** *before* merging this version into `main`. Otherwise GitHub publishes the raw source files and the site (and the QR code) shows a blank page until you change it.
 
 ## Collect survey answers
 
-Follow [docs/SURVEY_SETUP.md](docs/SURVEY_SETUP.md). You create a Google Form and paste its codes into `js/survey-config.js`. Until then, nothing is sent anywhere.
+Follow [docs/SURVEY_SETUP.md](docs/SURVEY_SETUP.md). You create a Google Form and paste its codes into `src/surveyConfig.ts`. Until then, nothing is sent anywhere.
 
 Each response contains the language, class time, items, total, pickup time, minutes to spare, payment method and the survey answers. **The nickname is never sent.**
 
 ## For the group: please check
 
-- **Chinese text:** it's in `js/i18n.js` (the `zh` section). Please proofread it.
-- **Survey questions and answer choices:** also in `js/i18n.js` (`survey.*`). If you change the choices, update the list in `docs/SURVEY_SETUP.md` too.
-- **Fixed demo numbers:** pickup times are 10, 7 and 3 minutes before class, and "minutes saved" is a fixed estimate of 8. Both are in `js/logic.js`.
+- **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). Please proofread it.
+- **Survey questions and answer choices:** also in `src/lib/i18n.ts` (`survey.*`). If you change the choices, update the list in `docs/SURVEY_SETUP.md` too.
+- **Fixed demo numbers:** pickup times are 10, 7 and 3 minutes before class, and "minutes saved" is a fixed estimate of 8. Both are in `src/lib/logic.ts`.
 
-## Files
+## How it's built
+
+The site is a [React](https://react.dev) app written in [TypeScript](https://www.typescriptlang.org), built with [Vite](https://vite.dev). GitHub Actions tests it and publishes it to GitHub Pages.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page and its styles |
-| `js/logic.js` | Menu, prices, pickup times, totals, what gets sent |
-| `js/i18n.js` | All text, in English and Traditional Chinese |
-| `js/survey-config.js` | Google Form settings (the only file you need to edit) |
-| `js/app.js` | Makes the screens work |
-| `tests/` | Automatic checks |
+| `src/surveyConfig.ts` | Google Form settings (the only file you need to edit) |
+| `src/lib/i18n.ts` | All text, in English and Traditional Chinese |
+| `src/lib/logic.ts` | Menu, prices, pickup times, totals, what gets sent |
+| `src/App.tsx` | Moves between screens, keeps the order, sends the survey |
+| `src/screens/` | One file per screen |
+| `src/components/` | Pieces shared by several screens |
+| `src/styles.css` | The look |
+| `tests/e2e/` | Browser checks; unit checks sit next to the code (`*.test.ts`) |
+| `.github/workflows/deploy.yml` | Test, then publish to GitHub Pages |
 
-## Run the checks (optional, for developers)
+## Run it on your computer (optional, for developers)
 
-You need Node.js 18+ and [Playwright](https://playwright.dev) with Chromium for the browser tests:
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```bash
-npm install --no-save playwright && npx playwright install chromium
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Then open the link it prints (for example `http://localhost:5173/campusbite/`). Changes you save show up straight away.
+
+To run all the checks (type check, unit tests, browser tests), first install the test browser once:
+
+```bash
+npx playwright install chromium
 ```
 
 ```bash
