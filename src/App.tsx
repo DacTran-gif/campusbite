@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OrderState, ScreenId, Tr } from "./appTypes.ts";
-import { t, type Lang } from "./lib/i18n.ts";
+import { HTML_LANG, t, type Lang } from "./lib/i18n.ts";
 import { DEFAULT_CLASS_TIME, cartCount, pickupCode, pickupSlots, type ItemId } from "./lib/logic.ts";
 import TopBar from "./components/TopBar.tsx";
 import Home from "./screens/Home.tsx";
@@ -35,7 +35,8 @@ function allowedScreen(target: ScreenId, order: OrderState): ScreenId {
 }
 
 export default function App() {
-  const [lang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>(() =>
+    (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
   const [order, setOrder] = useState<OrderState>(freshOrder);
   const [screen, setScreen] = useState<ScreenId>("screen-home");
   const [editingDetails, setEditingDetails] = useState(false);
@@ -47,6 +48,11 @@ export default function App() {
   screenRef.current = screen;
 
   const T: Tr = (key, vars) => t(lang, key, vars);
+
+  useEffect(() => {
+    document.documentElement.lang = HTML_LANG[lang];
+    document.title = t(lang, "app.name") + " — " + t(lang, "home.headline");
+  }, [lang]);
 
   // Every screen change is a browser history entry, so the phone's back gesture
   // moves between screens instead of leaving the site.
@@ -151,7 +157,7 @@ export default function App() {
 
   return (
     <div className="phone" role="application" aria-label={T("app.aria")}>
-      <TopBar T={T} />
+      <TopBar T={T} onToggleLang={() => setLang(l => (l === "en" ? "zh" : "en"))} />
       {content}
     </div>
   );
