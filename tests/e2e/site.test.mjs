@@ -397,3 +397,30 @@ test("switching language on the survey keeps answers and translates errors", asy
   assert.ok(await page.isChecked('input[name="likely"][value="4"]'));
   await close();
 });
+
+test("typed details survive leaving About and coming back", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-nickname", "Mei");
+  await page.fill("#f-class-time", "14:00");
+  await page.click("#screen-about .back-btn");
+  await page.click("#btn-start");
+  assert.equal(await page.inputValue("#f-nickname"), "Mei");
+  assert.equal(await page.inputValue("#f-class-time"), "14:00");
+  await close();
+});
+
+test("class-time error survives a back and forward gesture", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-time", "");
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#err-class-time.show");
+  await page.goBack();
+  await page.waitForSelector("#screen-home.active");
+  await page.goForward();
+  await page.waitForSelector("#screen-about.active");
+  assert.equal(await page.inputValue("#f-class-time"), "");
+  assert.ok(await page.isVisible("#err-class-time.show"));
+  await close();
+});

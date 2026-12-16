@@ -1,30 +1,28 @@
-import { useRef, useState, type FormEvent } from "react";
-import type { Tr } from "../appTypes.ts";
+import { useRef, type FormEvent } from "react";
+import type { AboutDraft, Tr } from "../appTypes.ts";
 import { isValidTime } from "../lib/logic.ts";
 
 interface Props {
   T: Tr;
-  nickname: string;
-  classTime: string;
+  draft: AboutDraft;
   editing: boolean;
+  onDraft: (patch: Partial<AboutDraft>) => void;
   onBack: () => void;
   onSubmit: (nickname: string, classTime: string) => void;
 }
 
-export default function About({ T, nickname: initialNickname, classTime: initialTime, editing, onBack, onSubmit }: Props) {
-  const [nickname, setNickname] = useState(initialNickname);
-  const [time, setTime] = useState(initialTime);
-  const [timeError, setTimeError] = useState(false);
+export default function About({ T, draft, editing, onDraft, onBack, onSubmit }: Props) {
+  const { nickname, time, timeError } = draft;
   const timeRef = useRef<HTMLInputElement>(null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!isValidTime(time)) {
-      setTimeError(true);
+      onDraft({ timeError: true });
       timeRef.current?.focus();
       return;
     }
-    setTimeError(false);
+    onDraft({ timeError: false });
     onSubmit(nickname.trim(), time);
   }
 
@@ -42,14 +40,14 @@ export default function About({ T, nickname: initialNickname, classTime: initial
           <label htmlFor="f-nickname"><span>{T("about.nickname")}</span> <span className="optional">{T("about.optional")}</span></label>
           <input type="text" id="f-nickname" name="nickname" maxLength={30} autoComplete="off"
                  placeholder={T("about.nicknamePlaceholder")}
-                 value={nickname} onChange={e => setNickname(e.target.value)} />
+                 value={nickname} onChange={e => onDraft({ nickname: e.target.value })} />
         </div>
         <div className="field">
           <label htmlFor="f-class-time">{T("about.classTime")}</label>
           <input type="time" id="f-class-time" name="classTime" required ref={timeRef}
                  aria-describedby="hint-class-time err-class-time"
                  aria-invalid={timeError ? "true" : undefined}
-                 value={time} onChange={e => { setTime(e.target.value); setTimeError(false); }} />
+                 value={time} onChange={e => onDraft({ time: e.target.value, timeError: false })} />
           <div className="field-hint" id="hint-class-time">{T("about.classTimeHint")}</div>
           <div className={"error-msg" + (timeError ? " show" : "")} id="err-class-time" role="alert">
             {timeError ? T("about.errTime") : ""}

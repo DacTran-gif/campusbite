@@ -8,6 +8,13 @@ export type ScreenId =
 /** Translate in the current language. */
 export type Tr = (key: StringKey, vars?: Record<string, string | number>) => string;
 
+/** What is typed on the About screen; kept until it is saved or the order is reset. */
+export interface AboutDraft {
+  nickname: string;
+  time: string;
+  timeError: boolean;
+}
+
 export interface OrderState {
   nickname: string;
   classTime: string;

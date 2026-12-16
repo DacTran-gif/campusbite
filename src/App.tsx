@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { OrderState, ScreenId, Tr } from "./appTypes.ts";
+import type { AboutDraft, OrderState, ScreenId, Tr } from "./appTypes.ts";
 import { HTML_LANG, t, type Lang } from "./lib/i18n.ts";
 import {
   DEFAULT_CLASS_TIME, buildSubmission, cartCount, pickupCode, pickupSlots,
@@ -31,6 +31,8 @@ const freshOrder = (): OrderState => ({
   survey: {},
 });
 
+const freshDraft = (): AboutDraft => ({ nickname: "", time: DEFAULT_CLASS_TIME, timeError: false });
+
 /** The chosen pickup slot, or the first slot for the class time. */
 function effectiveSlot(order: OrderState): string {
   const slots = pickupSlots(order.classTime);
@@ -52,6 +54,7 @@ export default function App() {
   const [order, setOrder] = useState<OrderState>(freshOrder);
   const [screen, setScreen] = useState<ScreenId>("screen-home");
   const [editingDetails, setEditingDetails] = useState(false);
+  const [draft, setDraft] = useState<AboutDraft>(freshDraft);
   const [surveyError, setSurveyError] = useState<SurveyKey | null>(null);
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);   // blocks a second send before React re-renders
@@ -82,6 +85,7 @@ export default function App() {
     orderRef.current = fresh;
     setOrder(fresh);
     setEditingDetails(false);
+    setDraft(freshDraft());
     setSurveyError(null);
   }, []);
 
@@ -91,9 +95,8 @@ export default function App() {
       const target: ScreenId = (e.state && e.state.screen) || "screen-home";
       let current = orderRef.current;
       if (screenRef.current === "screen-thanks") {   // finished: never reopen the sent survey
-        current = freshOrder();
-        orderRef.current = current;
-        setOrder(current);
+        resetOrder();
+        current = orderRef.current;
       }
       if (target !== "screen-about") setEditingDetails(false);
       const allowed = allowedScreen(target, current);
@@ -102,7 +105,7 @@ export default function App() {
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [go]);
+  }, [go, resetOrder]);
 
   // On every screen change (not the first paint): scroll up and focus the screen's heading.
   const firstPaint = useRef(true);
@@ -190,8 +193,8 @@ export default function App() {
       content = <Home T={T} onStart={() => go("screen-about")} />;
       break;
     case "screen-about":
-      content = <About T={T} nickname={order.nickname} classTime={order.classTime} editing={editingDetails}
-                       onBack={() => go("screen-home")} onSubmit={submitAbout} />;
+      content = <About T={T} draft={draft} editing={editingDetails}
+                       onDraft={patch => setDraft(d => ({ ...d, ...patch }))} onBack={() => go("screen-home")} onSubmit={submitAbout} />;
       break;
     case "screen-menu":
       content = <Menu T={T} cart={order.cart} onChange={changeQty} onBack={() => go("screen-about")}
@@ -201,7 +204,11 @@ export default function App() {
       content = <Review T={T} order={order} slot={effectiveSlot(order)}
                         onSlot={slot => update({ slot })} onPayment={payment => update({ payment })}
                         onBack={() => go("screen-menu")} onEditCart={() => go("screen-menu")}
-                        onEditDetails={() => { setEditingDetails(true); go("screen-about"); }}
+                        onEditDetails={() => {
+                          setDraft({ nickname: order.nickname, time: order.classTime, timeError: false });
+                          setEditingDetails(true);
+                          go("screen-about");
+                        }}
                         onConfirm={confirmOrder} />;
       break;
     case "screen-confirm":

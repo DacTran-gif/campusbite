@@ -32,6 +32,8 @@ There's an **English / 中文** switch at the top of every screen. Chinese-langu
 
 If the checks fail, nothing is published and the live site stays as it was.
 
+> **Already switched Pages on with "Deploy from a branch"?** Change the Source to **GitHub Actions** *before* merging this version into `main`. Otherwise GitHub publishes the raw source files and the site (and the QR code) shows a blank page until you change it.
+
 ## Collect survey answers
 
 Follow [docs/SURVEY_SETUP.md](docs/SURVEY_SETUP.md). You create a Google Form and paste its codes into `src/surveyConfig.ts`. Until then, nothing is sent anywhere.
