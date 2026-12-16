@@ -1,13 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OrderState, ScreenId, Tr } from "./appTypes.ts";
 import { HTML_LANG, t, type Lang } from "./lib/i18n.ts";
-import { DEFAULT_CLASS_TIME, cartCount, pickupCode, pickupSlots, type ItemId } from "./lib/logic.ts";
+import {
+  DEFAULT_CLASS_TIME, buildSubmission, cartCount, pickupCode, pickupSlots,
+  type ItemId, type SurveyConfig, type SurveyKey,
+} from "./lib/logic.ts";
+import { SURVEY_CONFIG } from "./surveyConfig.ts";
 import TopBar from "./components/TopBar.tsx";
 import Home from "./screens/Home.tsx";
 import About from "./screens/About.tsx";
 import Menu from "./screens/Menu.tsx";
 import Review from "./screens/Review.tsx";
 import Confirm from "./screens/Confirm.tsx";
+import Survey, { QUESTIONS } from "./screens/Survey.tsx";
+import Thanks from "./screens/Thanks.tsx";
+
+declare global {
+  interface Window { __TEST_SURVEY_CONFIG__?: SurveyConfig }   // set by the browser tests
+}
+
+const SEND_TIMEOUT_MS = 8000;
 
 const freshOrder = (): OrderState => ({
   nickname: "",
@@ -40,6 +52,9 @@ export default function App() {
   const [order, setOrder] = useState<OrderState>(freshOrder);
   const [screen, setScreen] = useState<ScreenId>("screen-home");
   const [editingDetails, setEditingDetails] = useState(false);
+  const [surveyError, setSurveyError] = useState<SurveyKey | null>(null);
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);   // blocks a second send before React re-renders
 
   // Refs let the popstate listener (registered once) see the current values.
   const orderRef = useRef(order);
@@ -67,6 +82,7 @@ export default function App() {
     orderRef.current = fresh;
     setOrder(fresh);
     setEditingDetails(false);
+    setSurveyError(null);
   }, []);
 
   useEffect(() => {
@@ -123,6 +139,46 @@ export default function App() {
     go("screen-confirm");
   }
 
+  function answer(key: SurveyKey | "comment", value: string) {
+    setOrder(o => ({ ...o, survey: { ...o.survey, [key]: value } }));
+    if (key !== "comment" && surveyError === key) setSurveyError(null);
+  }
+
+  async function sendSurvey() {
+    if (sendingRef.current) return;
+    const current = orderRef.current;
+    const missing = QUESTIONS.find(q => !current.survey[q.name])?.name ?? null;
+    setSurveyError(missing);
+    if (missing) {
+      document.querySelector<HTMLInputElement>(`input[name="${missing}"]`)?.focus();
+      return;
+    }
+    sendingRef.current = true;
+    setSending(true);
+    const survey = { ...current.survey, comment: (current.survey.comment || "").trim() };
+    setOrder(o => ({ ...o, survey }));
+
+    const config = window.__TEST_SURVEY_CONFIG__ ?? SURVEY_CONFIG;
+    const body = buildSubmission(
+      { lang, classTime: current.classTime, cart: current.cart, slot: effectiveSlot(current), payment: current.payment },
+      survey, config);
+    if (body) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS);
+      try {
+        await fetch(config.formAction, { method: "POST", mode: "no-cors", body, signal: ctrl.signal });
+      } catch {
+        // Sending failed (offline, blocked, timed out): the student still gets the thank-you screen.
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    sendingRef.current = false;
+    setSending(false);
+    // Only move on if the student is still on the survey (they may have gone back meanwhile).
+    if (screenRef.current === "screen-survey") go("screen-thanks");
+  }
+
   function restart() {
     resetOrder();
     go("screen-home");
@@ -151,8 +207,13 @@ export default function App() {
     case "screen-confirm":
       content = <Confirm T={T} order={order} onFeedback={() => go("screen-survey")} onRestart={restart} />;
       break;
-    default:
-      content = null;
+    case "screen-survey":
+      content = <Survey T={T} answers={order.survey} error={surveyError} sending={sending}
+                        onAnswer={answer} onSend={sendSurvey} onBack={() => go("screen-confirm")} />;
+      break;
+    case "screen-thanks":
+      content = <Thanks T={T} onRestart={restart} />;
+      break;
   }
 
   return (
