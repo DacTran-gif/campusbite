@@ -424,3 +424,31 @@ test("class-time error survives a back and forward gesture", async () => {
   assert.ok(await page.isVisible("#err-class-time.show"));
   await close();
 });
+
+test("logo shows in the top bar and on Home, and the page has icons", async () => {
+  const { page, close } = await open();
+  for (const sel of [".topbar img.app-logo", "#screen-home img.home-logo"]) {
+    const loaded = await page.$eval(sel, img => img.complete && img.naturalWidth > 0);
+    assert.ok(loaded, `${sel} did not load`);
+  }
+  assert.equal(await page.getAttribute(".topbar img.app-logo", "alt"), "");
+  for (const rel of ["icon", "apple-touch-icon"]) {
+    const href = await page.$eval(`link[rel="${rel}"]`, l => l.href);
+    assert.ok(href.includes("/campusbite/"), `${rel} href ${href} is outside the Pages sub-path`);
+    const res = await page.request.get(href);
+    assert.equal(res.status(), 200, `${rel} ${href}`);
+  }
+  await close();
+});
+
+test("top bar stays on one line with the logo; the name shows where there is room", async () => {
+  for (const [width, nameVisible] of [[360, false], [390, false], [430, true], [1280, true]]) {
+    const { page, close } = await open({ viewport: { width, height: 800 } });
+    const top = s => page.$eval(s, el => Math.round(el.getBoundingClientRect().top));
+    assert.equal(await top(".topbar .badge") - await top(".topbar .app-logo") < 20, true, `wrapped at ${width}px`);
+    const nameW = await page.$eval(".topbar .appname-text", el => el.getBoundingClientRect().width);
+    assert.equal(nameW > 10, nameVisible, `name visible at ${width}px`);
+    assert.equal((await page.textContent(".topbar .appname")).trim(), "CampusBite");
+    await close();
+  }
+});
