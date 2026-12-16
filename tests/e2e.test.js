@@ -1,0 +1,333 @@
+// Browser tests (Playwright). Run with: node --test tests/*.test.js
+const test = require("node:test");
+const { before, after } = test;
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const URL = "file://" + path.resolve(__dirname, "../index.html");
+let browser;
+
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser.close(); });
+
+// Opens the site in a fresh context; any page error or console error fails the test at close().
+// allowFailedLoads: ignore the browser's own "Failed to load resource" line for deliberately blocked requests.
+async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, init, allowFailedLoads = false } = {}) {
+  const context = await browser.newContext({ locale, viewport });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  page.on("console", m => {
+    if (m.type() !== "error") return;
+    if (allowFailedLoads && m.text().startsWith("Failed to load resource")) return;
+    errors.push("console: " + m.text());
+  });
+  if (init) await page.addInitScript(init.fn, init.arg);
+  await page.goto(URL);
+  const close = async () => { await context.close(); assert.deepEqual(errors, []); };
+  return { page, close, errors };
+}
+
+async function reachMenu(page, { nickname = "", classTime = "12:15" } = {}) {
+  await page.click("#btn-start");
+  if (nickname) await page.fill("#f-nickname", nickname);
+  await page.fill("#f-class-time", classTime);
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#screen-menu.active");
+}
+
+async function reachReview(page, opts) {
+  await reachMenu(page, opts);
+  await page.click('[data-inc="sandwich"]');
+  await page.click('[data-inc="milktea"]');
+  await page.click('[data-inc="milktea"]');
+  await page.click("#btn-review");
+  await page.waitForSelector("#screen-review.active");
+}
+
+const slotValues = page => page.$$eval('input[name="slot"]', els => els.map(e => e.value));
+
+test("happy path: home → about → menu → review → confirm", async () => {
+  const { page, close } = await open();
+  assert.ok(await page.isVisible("#screen-home"));
+  await reachMenu(page, { nickname: "Mei", classTime: "13:00" });
+  await page.click('[data-inc="sandwich"]');
+  await page.click('[data-inc="milktea"]');
+  await page.click('[data-inc="milktea"]');
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$115");
+  assert.equal(await page.locator(".tag-popular").count(), 2);
+  await page.click("#btn-review");
+  assert.deepEqual(await slotValues(page), ["12:50", "12:53", "12:57"]);
+  await page.check('input[name="slot"][value="12:53"]');
+  assert.equal(await page.textContent("#fit-verdict-text"), "7 minutes between pickup and your 13:00 class.");
+  assert.equal(await page.textContent("#review-name"), "Mei");
+  await page.check("#pay-jkopay");
+  await page.click("#btn-confirm");
+  await page.waitForSelector("#screen-confirm.active");
+  assert.match(await page.textContent("#confirm-code"), /^7E-\d{4}$/);
+  assert.equal(await page.textContent("#confirm-time"), "12:53");
+  assert.match(await page.textContent("#confirm-saved"), /8 minutes/);
+  assert.equal(await page.textContent("#confirm-payment"), "JKOPAY");
+  await close();
+});
+
+test("empty class time blocks Continue", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-time", "");
+  await page.click("#btn-about-submit");
+  assert.ok(await page.isVisible("#screen-about"));
+  assert.ok(await page.isVisible("#err-class-time"));
+  assert.equal(await page.getAttribute("#f-class-time", "aria-invalid"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "f-class-time");
+  await close();
+});
+
+test("nickname markup is shown as text", async () => {
+  const { page, close } = await open();
+  await reachReview(page, { nickname: "<b>Hi</b>" });
+  assert.equal(await page.textContent("#review-name"), "<b>Hi</b>");
+  assert.equal(await page.locator("#review-name b").count(), 0);
+  await close();
+});
+
+test("edit details with a new class time resets slots", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.check('input[name="slot"][value="12:12"]');
+  await page.click("#btn-edit-details");
+  await page.fill("#f-class-time", "14:00");
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#screen-review.active");
+  assert.deepEqual(await slotValues(page), ["13:50", "13:53", "13:57"]);
+  assert.ok(await page.isChecked('input[name="slot"][value="13:50"]'));
+  assert.equal(await page.textContent("#fit-verdict-text"), "10 minutes between pickup and your 14:00 class.");
+  await close();
+});
+
+test("no sideways scroll at 360px and 1280px", async () => {
+  for (const viewport of [{ width: 360, height: 780 }, { width: 1280, height: 800 }]) {
+    const { page, close } = await open({ viewport });
+    const check = async where => {
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(w <= viewport.width, `${where} at ${viewport.width}px: scrollWidth ${w}`);
+    };
+    await check("home");
+    await reachReview(page, { nickname: "A very long nickname here!!" });
+    await check("review");
+    await page.click("#btn-confirm");
+    await page.waitForSelector("#screen-confirm.active");
+    await check("confirm");
+    await close();
+  }
+});
+
+
+// ---------- Task 4: language switch ----------
+const { STRINGS, t } = require("../js/i18n.js");
+
+test("switching language mid-order keeps choices and re-renders everything", async () => {
+  const { page, close } = await open();
+  await reachReview(page, { nickname: "Mei" });
+  await page.check('input[name="slot"][value="12:08"]');
+  await page.check("#pay-jkopay");
+  await page.click("#btn-lang");
+  assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
+  assert.equal(await page.textContent("#btn-lang"), "English");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "btn-lang");
+  assert.equal(await page.textContent("#review-total"), "NT$115");
+  assert.ok(await page.isChecked('input[name="slot"][value="12:08"]'));
+  assert.ok(await page.isChecked("#pay-jkopay"));
+  assert.equal(await page.textContent("#fit-verdict-text"), t("zh", "review.spare", { n: 7, time: "12:15" }));
+  const names = await page.$$eval(".review-line .rl-name", els => els.map(e => e.textContent));
+  assert.ok(names[0].includes(STRINGS.zh["item.sandwich"]));
+  assert.ok(names[1].includes(STRINGS.zh["item.milktea"]));
+  assert.equal(await page.textContent('label[for="pay-jkopay"]'), STRINGS.zh["pay.jkopay"]);
+  const visible = await page.innerText(".phone");
+  for (const [k, en] of Object.entries(STRINGS.en)) {
+    if (en === STRINGS.zh[k] || en.split(/\s+/).length < 4) continue;
+    assert.ok(!visible.includes(en), `untranslated: ${k}`);
+  }
+  // and back again
+  await page.click("#btn-lang");
+  assert.equal(await page.getAttribute("html", "lang"), "en");
+  assert.equal(await page.textContent("#fit-verdict-text"), "7 minutes between pickup and your 12:15 class.");
+  await close();
+});
+
+test("zh browser starts in Chinese", async () => {
+  const { page, close } = await open({ locale: "zh-TW" });
+  assert.equal(await page.textContent("#btn-start"), STRINGS.zh["home.cta"]);
+  assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
+  await close();
+});
+
+test("about-screen error message follows the language", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-time", "");
+  await page.click("#btn-about-submit");
+  await page.click("#btn-lang");
+  assert.equal(await page.textContent("#err-class-time"), STRINGS.zh["about.errTime"]);
+  assert.equal(await page.textContent("#btn-about-submit"), STRINGS.zh["about.continue"]);
+  await close();
+});
+
+// ---------- Task 5: survey ----------
+const FORM = "https://docs.google.com/forms/d/e/TEST/formResponse";
+const TEST_CONFIG = {
+  formAction: FORM,
+  fields: {
+    lang: "entry.1", classTime: "entry.2", items: "entry.3", total: "entry.4", slot: "entry.5", spare: "entry.6",
+    payment: "entry.7", likely: "entry.8", fee: "entry.9", usualPay: "entry.10", frequency: "entry.11", comment: "entry.12",
+  },
+};
+const withConfig = { fn: cfg => { window.__TEST_SURVEY_CONFIG__ = cfg; }, arg: TEST_CONFIG };
+
+async function reachSurvey(page, opts) {
+  await reachReview(page, opts);
+  await page.click("#btn-confirm");
+  await page.click("#btn-feedback");
+  await page.waitForSelector("#screen-survey.active");
+}
+
+async function answerAll(page) {
+  await page.check('input[name="likely"][value="4"]');
+  await page.check('input[name="fee"][value="10"]');
+  await page.check('input[name="usualPay"][value="linepay"]');
+  await page.check('input[name="frequency"][value="3to4"]');
+  await page.fill("#f-comment", "Faster please");
+}
+
+test("survey requires Q1–Q4", async () => {
+  const { page, close } = await open();
+  await reachSurvey(page);
+  await page.click("#btn-send");
+  assert.ok(await page.isVisible("#screen-survey"));
+  assert.ok(await page.isVisible("#err-likely"));
+  assert.equal(await page.evaluate(() => document.activeElement.name), "likely");
+  await page.check('input[name="likely"][value="4"]');
+  await page.click("#btn-send");
+  assert.ok(await page.isVisible("#err-fee"));
+  assert.ok(!(await page.isVisible("#err-likely")));
+  await close();
+});
+
+test("configured survey sends one request without the nickname", async () => {
+  const { page, close } = await open({ init: withConfig });
+  const bodies = [];
+  await page.route("https://docs.google.com/**", route => { bodies.push(route.request().postData()); route.fulfill({ status: 200, body: "" }); });
+  await reachSurvey(page, { nickname: "<b>Mei</b>" });
+  await answerAll(page);
+  await page.evaluate(() => { const b = document.getElementById("btn-send"); b.click(); b.click(); });
+  await page.waitForSelector("#screen-thanks.active");
+  await page.waitForTimeout(300);
+  assert.equal(bodies.length, 1);
+  const p = new URLSearchParams(bodies[0]);
+  assert.equal(p.get("entry.3"), "sandwich x1, milktea x2");
+  assert.equal(p.get("entry.4"), "115");
+  assert.equal(p.get("entry.8"), "4");
+  assert.equal(p.get("entry.9"), "10");
+  assert.equal(p.get("entry.11"), "3to4");
+  assert.equal(p.get("entry.12"), "Faster please");
+  assert.ok(!bodies[0].includes("Mei"));
+  await close();
+});
+
+test("network failure still thanks the student", async () => {
+  const { page, close } = await open({ init: withConfig, allowFailedLoads: true });
+  await page.route("https://docs.google.com/**", route => route.abort());
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  await close();
+});
+
+test("unconfigured survey sends nothing and thanks the student", async () => {
+  const { page, close } = await open();
+  let requests = 0;
+  await page.route("https://docs.google.com/**", route => { requests++; route.abort(); });
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  assert.equal(requests, 0);
+  await close();
+});
+
+test("start over returns home with a clean order and same language", async () => {
+  const { page, close } = await open({ locale: "zh-TW" });
+  await reachSurvey(page, { nickname: "Mei", classTime: "14:00" });
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  await page.click("#btn-restart");
+  await page.waitForSelector("#screen-home.active");
+  assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
+  await page.click("#btn-start");
+  assert.equal(await page.inputValue("#f-class-time"), "12:15");
+  assert.equal(await page.inputValue("#f-nickname"), "");
+  await page.click("#btn-about-submit");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
+  await close();
+});
+
+// ---------- Final review fixes ----------
+test("phone back gesture returns to the previous screen and keeps the order", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.goBack();
+  await page.waitForSelector("#screen-menu.active");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$115");
+  await page.goBack();
+  await page.waitForSelector("#screen-about.active");
+  await page.goForward();
+  await page.waitForSelector("#screen-menu.active");
+  await close();
+});
+
+test("back gesture from edit details returns to review and leaves edit mode", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.click("#btn-edit-details");
+  await page.waitForSelector("#screen-about.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-review.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-menu.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-about.active");
+  assert.equal(await page.textContent("#btn-about-submit"), "Continue to menu");
+  await close();
+});
+
+test("back from thank-you does not reopen the survey", async () => {
+  const { page, close } = await open();
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-home.active");
+  await page.click("#btn-start");
+  await page.click("#btn-about-submit");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
+  await close();
+});
+
+test("leaving the survey while it is sending does not jump to thank-you later", async () => {
+  const { page, close } = await open({ init: withConfig });
+  await page.route("https://docs.google.com/**", route => setTimeout(() => route.fulfill({ status: 200, body: "" }).catch(() => {}), 1000));
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.goBack();
+  await page.waitForSelector("#screen-confirm.active");
+  await page.waitForTimeout(1500);
+  assert.ok(await page.isVisible("#screen-confirm"));
+  assert.ok(!(await page.isVisible("#screen-thanks")));
+  await close();
+});
