@@ -13,7 +13,7 @@ const FIELDS = {
 };
 const CONFIG = { formAction: "https://docs.google.com/forms/d/e/X/formResponse", fields: FIELDS };
 const ORDER = { lang: "en", classTime: "12:15", cart: { sandwich: 1, milktea: 2 }, slot: "12:08", payment: "jkopay" };
-const SURVEY = { likely: "4", fee: "10", usualPay: "linepay", frequency: "3-4", comment: "" };
+const SURVEY = { likely: "4", fee: "10", usualPay: "linepay", frequency: "3to4", comment: "" };
 
 test("constants from the spec", () => {
   assert.equal(DEFAULT_CLASS_TIME, "12:15");
@@ -80,7 +80,7 @@ test("buildSubmission maps fields and never includes the nickname", () => {
   assert.equal(p.get(FIELDS.spare), "7");
   assert.equal(p.get(FIELDS.payment), "jkopay");
   assert.equal(p.get(FIELDS.likely), "4");
-  assert.equal(p.get(FIELDS.frequency), "3-4");
+  assert.equal(p.get(FIELDS.frequency), "3to4");
   assert.ok(!p.toString().includes("Mei"));
 });
 

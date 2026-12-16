@@ -58,11 +58,35 @@
     if (heading) heading.focus();
   }
 
-  function go(id) {
+  // Every screen change is a browser history entry, so the phone's back gesture
+  // moves between screens instead of leaving the site.
+  function go(id, { push = true } = {}) {
     current = id;
     renderCurrent();
     showScreen(id);
+    if (push) history.pushState({ screen: id }, "");
   }
+
+  // Where a back/forward gesture may land, given the current order.
+  function allowedScreen(target) {
+    const hasOrder = cartCount(state.cart) > 0;
+    if (target === "screen-thanks") return "screen-home";
+    if (["screen-review", "screen-confirm", "screen-survey"].includes(target) && !hasOrder) return "screen-home";
+    if (["screen-confirm", "screen-survey"].includes(target) && !state.code) return "screen-review";
+    return target;
+  }
+
+  window.addEventListener("popstate", e => {
+    let target = (e.state && e.state.screen) || "screen-home";
+    if (current === "screen-thanks") resetOrder();   // finished: never reopen the sent survey
+    if (target !== "screen-about" && editingDetails) {
+      editingDetails = false;
+      setAboutButton();
+    }
+    const allowed = allowedScreen(target);
+    if (allowed !== target) history.replaceState({ screen: allowed }, "");
+    go(allowed, { push: false });
+  });
 
   document.querySelectorAll("[data-goto]").forEach(btn => {
     btn.addEventListener("click", () => go(btn.dataset.goto));
@@ -122,7 +146,7 @@
     $("f-class-time").value = state.classTime;
     setTimeError(false);
     setAboutButton();
-    showScreen("screen-about");
+    go("screen-about");
   });
 
   // ---------- menu ----------
@@ -262,7 +286,7 @@
     { name: "likely", options: ["1", "2", "3", "4", "5"].map(v => [v, null]) },
     { name: "fee", options: [["no", "survey.fee.no"], ["5", "survey.fee.5"], ["10", "survey.fee.10"], ["15+", "survey.fee.15"]] },
     { name: "usualPay", options: PAYMENTS.map(p => [p.id, "pay." + p.id]) },
-    { name: "frequency", options: [["never", "survey.freq.never"], ["1-2", "survey.freq.12"], ["3-4", "survey.freq.34"], ["daily", "survey.freq.daily"]] },
+    { name: "frequency", options: [["never", "survey.freq.never"], ["1to2", "survey.freq.12"], ["3to4", "survey.freq.34"], ["daily", "survey.freq.daily"]] },
   ];
   const SEND_TIMEOUT_MS = 8000;
   let sending = false;
@@ -337,7 +361,8 @@
     sending = false;
     btn.disabled = false;
     btn.textContent = tr("survey.send");
-    go("screen-thanks");
+    // Only move on if the student is still on the survey (they may have gone back meanwhile).
+    if (current === "screen-survey") go("screen-thanks");
   }
 
   $("survey-form").addEventListener("submit", e => {
@@ -363,5 +388,6 @@
   }));
 
   // ---------- initial paint ----------
+  history.replaceState({ screen: "screen-home" }, "");
   applyLanguage();
 })();

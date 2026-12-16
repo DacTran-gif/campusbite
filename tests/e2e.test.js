@@ -197,7 +197,7 @@ async function answerAll(page) {
   await page.check('input[name="likely"][value="4"]');
   await page.check('input[name="fee"][value="10"]');
   await page.check('input[name="usualPay"][value="linepay"]');
-  await page.check('input[name="frequency"][value="3-4"]');
+  await page.check('input[name="frequency"][value="3to4"]');
   await page.fill("#f-comment", "Faster please");
 }
 
@@ -230,6 +230,7 @@ test("configured survey sends one request without the nickname", async () => {
   assert.equal(p.get("entry.4"), "115");
   assert.equal(p.get("entry.8"), "4");
   assert.equal(p.get("entry.9"), "10");
+  assert.equal(p.get("entry.11"), "3to4");
   assert.equal(p.get("entry.12"), "Faster please");
   assert.ok(!bodies[0].includes("Mei"));
   await close();
@@ -271,5 +272,62 @@ test("start over returns home with a clean order and same language", async () =>
   assert.equal(await page.inputValue("#f-nickname"), "");
   await page.click("#btn-about-submit");
   assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
+  await close();
+});
+
+// ---------- Final review fixes ----------
+test("phone back gesture returns to the previous screen and keeps the order", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.goBack();
+  await page.waitForSelector("#screen-menu.active");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$115");
+  await page.goBack();
+  await page.waitForSelector("#screen-about.active");
+  await page.goForward();
+  await page.waitForSelector("#screen-menu.active");
+  await close();
+});
+
+test("back gesture from edit details returns to review and leaves edit mode", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.click("#btn-edit-details");
+  await page.waitForSelector("#screen-about.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-review.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-menu.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-about.active");
+  assert.equal(await page.textContent("#btn-about-submit"), "Continue to menu");
+  await close();
+});
+
+test("back from thank-you does not reopen the survey", async () => {
+  const { page, close } = await open();
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-home.active");
+  await page.click("#btn-start");
+  await page.click("#btn-about-submit");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
+  await close();
+});
+
+test("leaving the survey while it is sending does not jump to thank-you later", async () => {
+  const { page, close } = await open({ init: withConfig });
+  await page.route("https://docs.google.com/**", route => setTimeout(() => route.fulfill({ status: 200, body: "" }).catch(() => {}), 1000));
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.goBack();
+  await page.waitForSelector("#screen-confirm.active");
+  await page.waitForTimeout(1500);
+  assert.ok(await page.isVisible("#screen-confirm"));
+  assert.ok(!(await page.isVisible("#screen-thanks")));
   await close();
 });

@@ -21,7 +21,7 @@ Until you finish these steps, the website sends nothing. Students still see the 
    | 8 | Q1 How likely to use (1-5) | `1`–`5` |
    | 9 | Q2 Fee willing to pay | `no`, `5`, `10`, `15+` |
    | 10 | Q3 Usual payment at 7-Eleven | e.g. `linepay` |
-   | 11 | Q4 Lunch between classes | `never`, `1-2`, `3-4`, `daily` |
+   | 11 | Q4 Lunch between classes | `never`, `1to2`, `3to4`, `daily` (written this way so Sheets doesn't turn them into dates) |
    | 12 | Q5 Comment | free text |
 
    Use **Short answer** even for the multiple-choice questions. The website already shows the choices, and short answers accept whatever it sends.
