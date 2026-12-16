@@ -1,0 +1,121 @@
+// Browser tests (Playwright). Run with: node --test tests/*.test.js
+const test = require("node:test");
+const { before, after } = test;
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { chromium } = require("playwright");
+
+const URL = "file://" + path.resolve(__dirname, "../index.html");
+let browser;
+
+before(async () => { browser = await chromium.launch(); });
+after(async () => { await browser.close(); });
+
+// Opens the site in a fresh context; any page error or console error fails the test at close().
+async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, init } = {}) {
+  const context = await browser.newContext({ locale, viewport });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+  if (init) await page.addInitScript(init.fn, init.arg);
+  await page.goto(URL);
+  const close = async () => { await context.close(); assert.deepEqual(errors, []); };
+  return { page, close, errors };
+}
+
+async function reachMenu(page, { nickname = "", classTime = "12:15" } = {}) {
+  await page.click("#btn-start");
+  if (nickname) await page.fill("#f-nickname", nickname);
+  await page.fill("#f-class-time", classTime);
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#screen-menu.active");
+}
+
+async function reachReview(page, opts) {
+  await reachMenu(page, opts);
+  await page.click('[data-inc="sandwich"]');
+  await page.click('[data-inc="milktea"]');
+  await page.click('[data-inc="milktea"]');
+  await page.click("#btn-review");
+  await page.waitForSelector("#screen-review.active");
+}
+
+const slotValues = page => page.$$eval('input[name="slot"]', els => els.map(e => e.value));
+
+test("happy path: home → about → menu → review → confirm", async () => {
+  const { page, close } = await open();
+  assert.ok(await page.isVisible("#screen-home"));
+  await reachMenu(page, { nickname: "Mei", classTime: "13:00" });
+  await page.click('[data-inc="sandwich"]');
+  await page.click('[data-inc="milktea"]');
+  await page.click('[data-inc="milktea"]');
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$115");
+  assert.equal(await page.locator(".tag-popular").count(), 2);
+  await page.click("#btn-review");
+  assert.deepEqual(await slotValues(page), ["12:50", "12:53", "12:57"]);
+  await page.check('input[name="slot"][value="12:53"]');
+  assert.equal(await page.textContent("#fit-verdict-text"), "7 minutes between pickup and your 13:00 class.");
+  assert.equal(await page.textContent("#review-name"), "Mei");
+  await page.check("#pay-jkopay");
+  await page.click("#btn-confirm");
+  await page.waitForSelector("#screen-confirm.active");
+  assert.match(await page.textContent("#confirm-code"), /^7E-\d{4}$/);
+  assert.equal(await page.textContent("#confirm-time"), "12:53");
+  assert.match(await page.textContent("#confirm-saved"), /8 minutes/);
+  assert.equal(await page.textContent("#confirm-payment"), "JKOPAY");
+  await close();
+});
+
+test("empty class time blocks Continue", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-time", "");
+  await page.click("#btn-about-submit");
+  assert.ok(await page.isVisible("#screen-about"));
+  assert.ok(await page.isVisible("#err-class-time"));
+  assert.equal(await page.getAttribute("#f-class-time", "aria-invalid"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "f-class-time");
+  await close();
+});
+
+test("nickname markup is shown as text", async () => {
+  const { page, close } = await open();
+  await reachReview(page, { nickname: "<b>Hi</b>" });
+  assert.equal(await page.textContent("#review-name"), "<b>Hi</b>");
+  assert.equal(await page.locator("#review-name b").count(), 0);
+  await close();
+});
+
+test("edit details with a new class time resets slots", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.check('input[name="slot"][value="12:12"]');
+  await page.click("#btn-edit-details");
+  await page.fill("#f-class-time", "14:00");
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#screen-review.active");
+  assert.deepEqual(await slotValues(page), ["13:50", "13:53", "13:57"]);
+  assert.ok(await page.isChecked('input[name="slot"][value="13:50"]'));
+  assert.equal(await page.textContent("#fit-verdict-text"), "10 minutes between pickup and your 14:00 class.");
+  await close();
+});
+
+test("no sideways scroll at 360px and 1280px", async () => {
+  for (const viewport of [{ width: 360, height: 780 }, { width: 1280, height: 800 }]) {
+    const { page, close } = await open({ viewport });
+    const check = async where => {
+      const w = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(w <= viewport.width, `${where} at ${viewport.width}px: scrollWidth ${w}`);
+    };
+    await check("home");
+    await reachReview(page, { nickname: "A very long nickname here!!" });
+    await check("review");
+    await page.click("#btn-confirm");
+    await page.waitForSelector("#screen-confirm.active");
+    await check("confirm");
+    await close();
+  }
+});
+
