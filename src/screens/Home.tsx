@@ -1,8 +1,10 @@
 import type { Tr } from "../appTypes.ts";
+import logo from "../assets/logo.png";
 
 export default function Home({ T, onStart }: { T: Tr; onStart: () => void }) {
   return (
     <section className="screen active" id="screen-home" aria-labelledby="home-h">
+      <img className="home-logo" src={logo} alt="" width={120} height={120} />
       <h1 className="headline" id="home-h" tabIndex={-1}>{T("home.headline")}</h1>
       <p className="subhead">{T("home.sub")}</p>
 
