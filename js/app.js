@@ -16,7 +16,8 @@
     code: null,
     survey: {},
   });
-  const state = { lang: "en", ...freshOrder() };
+  const browserLang = (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en";
+  const state = { lang: browserLang, ...freshOrder() };
   let editingDetails = false;
   let current = "screen-home";
 
@@ -38,6 +39,12 @@
     if (current === "screen-review") renderReview();
     if (current === "screen-confirm") renderConfirm();
   }
+
+  $("btn-lang").addEventListener("click", () => {
+    state.lang = state.lang === "en" ? "zh" : "en";
+    applyLanguage();
+    $("btn-lang").focus();
+  });
 
   // ---------- navigation ----------
   function showScreen(id) {

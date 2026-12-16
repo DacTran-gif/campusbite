@@ -119,3 +119,53 @@ test("no sideways scroll at 360px and 1280px", async () => {
   }
 });
 
+
+// ---------- Task 4: language switch ----------
+const { STRINGS, t } = require("../js/i18n.js");
+
+test("switching language mid-order keeps choices and re-renders everything", async () => {
+  const { page, close } = await open();
+  await reachReview(page, { nickname: "Mei" });
+  await page.check('input[name="slot"][value="12:08"]');
+  await page.check("#pay-jkopay");
+  await page.click("#btn-lang");
+  assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
+  assert.equal(await page.textContent("#btn-lang"), "English");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "btn-lang");
+  assert.equal(await page.textContent("#review-total"), "NT$115");
+  assert.ok(await page.isChecked('input[name="slot"][value="12:08"]'));
+  assert.ok(await page.isChecked("#pay-jkopay"));
+  assert.equal(await page.textContent("#fit-verdict-text"), t("zh", "review.spare", { n: 7, time: "12:15" }));
+  const names = await page.$$eval(".review-line .rl-name", els => els.map(e => e.textContent));
+  assert.ok(names[0].includes(STRINGS.zh["item.sandwich"]));
+  assert.ok(names[1].includes(STRINGS.zh["item.milktea"]));
+  assert.equal(await page.textContent('label[for="pay-jkopay"]'), STRINGS.zh["pay.jkopay"]);
+  const visible = await page.innerText(".phone");
+  for (const [k, en] of Object.entries(STRINGS.en)) {
+    if (en === STRINGS.zh[k] || en.split(/\s+/).length < 4) continue;
+    assert.ok(!visible.includes(en), `untranslated: ${k}`);
+  }
+  // and back again
+  await page.click("#btn-lang");
+  assert.equal(await page.getAttribute("html", "lang"), "en");
+  assert.equal(await page.textContent("#fit-verdict-text"), "7 minutes between pickup and your 12:15 class.");
+  await close();
+});
+
+test("zh browser starts in Chinese", async () => {
+  const { page, close } = await open({ locale: "zh-TW" });
+  assert.equal(await page.textContent("#btn-start"), STRINGS.zh["home.cta"]);
+  assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
+  await close();
+});
+
+test("about-screen error message follows the language", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-time", "");
+  await page.click("#btn-about-submit");
+  await page.click("#btn-lang");
+  assert.equal(await page.textContent("#err-class-time"), STRINGS.zh["about.errTime"]);
+  assert.equal(await page.textContent("#btn-about-submit"), STRINGS.zh["about.continue"]);
+  await close();
+});
