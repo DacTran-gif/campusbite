@@ -48,10 +48,10 @@ Until you finish these steps, the website sends nothing. Students still see the 
 
 ## 3. Put the codes into the website
 
-Open `js/survey-config.js` and fill it in:
+Open `src/surveyConfig.ts` and fill it in. You can edit it right on GitHub: open the file, click the ✏️ pencil, then **Commit changes**.
 
-```js
-const SURVEY_CONFIG = {
+```ts
+export const SURVEY_CONFIG: SurveyConfig = {
   formAction: "https://docs.google.com/forms/d/e/1FAIpQLSxxxx/formResponse",  // note: formResponse, not viewform
   fields: {
     lang: "entry.111111",      // the code next to a1
@@ -62,7 +62,7 @@ const SURVEY_CONFIG = {
 };
 ```
 
-Commit the change. GitHub Pages updates the site within a minute or two.
+Keep the quotes and commas as they are. Commit the change to `main`. GitHub runs the automatic checks and publishes the site once they pass, usually within a few minutes (see the **Actions** tab).
 
 ## 4. Test it
 
