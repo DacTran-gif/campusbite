@@ -1,15 +1,24 @@
-// Browser tests (Playwright). Run with: node --test tests/*.test.js
-const test = require("node:test");
-const { before, after } = test;
-const assert = require("node:assert/strict");
-const path = require("node:path");
-const { chromium } = require("playwright");
+// Browser tests (Playwright) against the production build served by `vite preview`.
+// Run with: npm run test:e2e   (builds first, then: node --experimental-strip-types --test tests/e2e/)
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { preview } from "vite";
+import { STRINGS, t } from "../../src/lib/i18n.ts";
 
-const URL = "file://" + path.resolve(__dirname, "../index.html");
+let SITE;      // e.g. http://localhost:4317/campusbite/
 let browser;
+let server;
 
-before(async () => { browser = await chromium.launch(); });
-after(async () => { await browser.close(); });
+before(async () => {
+  server = await preview({ preview: { port: 4317 }, logLevel: "silent" });
+  SITE = server.resolvedUrls.local[0];
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser.close();
+  await new Promise(resolve => server.httpServer.close(resolve));
+});
 
 // Opens the site in a fresh context; any page error or console error fails the test at close().
 // allowFailedLoads: ignore the browser's own "Failed to load resource" line for deliberately blocked requests.
@@ -25,7 +34,7 @@ async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, 
     errors.push("console: " + m.text());
   });
   if (init) await page.addInitScript(init.fn, init.arg);
-  await page.goto(URL);
+  await page.goto(SITE);
   const close = async () => { await context.close(); assert.deepEqual(errors, []); };
   return { page, close, errors };
 }
@@ -48,6 +57,51 @@ async function reachReview(page, opts) {
 }
 
 const slotValues = page => page.$$eval('input[name="slot"]', els => els.map(e => e.value));
+
+// ---------- React rewrite: extra checks (Review Focus 1–4) ----------
+test("loads at the Pages sub-path with no failed requests", async () => {
+  for (const path of ["", "index.html"]) {
+    const { page, close } = await open();
+    const bad = [];
+    page.on("response", r => { if (r.status() >= 400) bad.push(r.status() + " " + r.url()); });
+    page.on("requestfailed", r => bad.push("failed " + r.url()));
+    await page.goto(SITE + path);
+    await page.waitForSelector("#screen-home.active");
+    assert.deepEqual(bad, []);
+    await close();
+  }
+});
+
+test("reload mid-order reopens on Home", async () => {
+  const { page, close } = await open();
+  await reachMenu(page);
+  await page.click('[data-inc="water"]');
+  await page.reload();
+  await page.waitForSelector("#screen-home.active");
+  await close();
+});
+
+test("rapid taps count every tap", async () => {
+  const { page, close } = await open();
+  await reachMenu(page);
+  await page.evaluate(() => { const b = document.querySelector('[data-inc="water"]'); for (let i = 0; i < 5; i++) b.click(); });
+  assert.equal(await page.textContent("#count-water"), "5");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$100");
+  await close();
+});
+
+test("back from confirm returns to review with the current order", async () => {
+  const { page, close } = await open();
+  await reachReview(page);
+  await page.check('input[name="slot"][value="12:12"]');
+  await page.click("#btn-confirm");
+  await page.waitForSelector("#screen-confirm.active");
+  await page.goBack();
+  await page.waitForSelector("#screen-review.active");
+  assert.ok(await page.isChecked('input[name="slot"][value="12:12"]'));
+  assert.equal(await page.textContent("#review-total"), "NT$115");
+  await close();
+});
 
 test("happy path: home → about → menu → review → confirm", async () => {
   const { page, close } = await open();
@@ -126,7 +180,6 @@ test("no sideways scroll at 360px and 1280px", async () => {
 
 
 // ---------- Task 4: language switch ----------
-const { STRINGS, t } = require("../js/i18n.js");
 
 test("switching language mid-order keeps choices and re-renders everything", async () => {
   const { page, close } = await open();
