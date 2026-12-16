@@ -384,3 +384,16 @@ test("leaving the survey while it is sending does not jump to thank-you later", 
   assert.ok(!(await page.isVisible("#screen-thanks")));
   await close();
 });
+
+test("switching language on the survey keeps answers and translates errors", async () => {
+  const { page, close } = await open();
+  await reachSurvey(page);
+  await page.check('input[name="likely"][value="4"]');
+  await page.click("#btn-send");
+  assert.equal(await page.textContent("#err-fee"), STRINGS.en["survey.errRequired"]);
+  await page.click("#btn-lang");
+  assert.equal(await page.textContent("#err-fee"), STRINGS.zh["survey.errRequired"]);
+  assert.equal(await page.textContent('label[for="fee-0"]'), STRINGS.zh["survey.fee.no"]);
+  assert.ok(await page.isChecked('input[name="likely"][value="4"]'));
+  await close();
+});
