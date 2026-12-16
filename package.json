@@ -1,0 +1,8 @@
+{
+  "name": "campusbite",
+  "private": true,
+  "description": "CampusBite student-testing website (Tunghai GMBA marketing project, Group 5)",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
