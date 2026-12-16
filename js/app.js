@@ -38,6 +38,7 @@
     if (current === "screen-menu") renderMenu();
     if (current === "screen-review") renderReview();
     if (current === "screen-confirm") renderConfirm();
+    if (current === "screen-survey") renderSurvey();
   }
 
   $("btn-lang").addEventListener("click", () => {
@@ -253,20 +254,113 @@
     $("confirm-payment").textContent = tr("pay." + state.payment);
   }
 
+  $("btn-feedback").addEventListener("click", () => go("screen-survey"));
+
+  // ---------- survey ----------
+  // Answer values are what gets sent; labels come from i18n.
+  const QUESTIONS = [
+    { name: "likely", options: ["1", "2", "3", "4", "5"].map(v => [v, null]) },
+    { name: "fee", options: [["no", "survey.fee.no"], ["5", "survey.fee.5"], ["10", "survey.fee.10"], ["15+", "survey.fee.15"]] },
+    { name: "usualPay", options: PAYMENTS.map(p => [p.id, "pay." + p.id]) },
+    { name: "frequency", options: [["never", "survey.freq.never"], ["1-2", "survey.freq.12"], ["3-4", "survey.freq.34"], ["daily", "survey.freq.daily"]] },
+  ];
+  const SEND_TIMEOUT_MS = 8000;
+  let sending = false;
+
+  function renderSurvey() {
+    QUESTIONS.forEach(q => {
+      radioRows($("opts-" + q.name), q.name, q.options.map(([value, key], i) => ({
+        id: q.name + "-" + i, value, label: key ? tr(key) : value,
+      })), state.survey[q.name]);
+    });
+  }
+
+  function setQuestionError(name, on) {
+    const err = $("err-" + name);
+    if (on) {
+      err.dataset.i18n = "survey.errRequired";
+      err.textContent = tr("survey.errRequired");
+      err.classList.add("show");
+    } else {
+      delete err.dataset.i18n;
+      err.textContent = "";
+      err.classList.remove("show");
+    }
+  }
+
+  $("survey-form").addEventListener("change", e => {
+    const q = QUESTIONS.find(q => q.name === e.target.name);
+    if (!q) return;
+    state.survey[q.name] = e.target.value;
+    setQuestionError(q.name, false);
+  });
+
+  // Returns the first unanswered required question, or null.
+  function firstMissing() {
+    let missing = null;
+    QUESTIONS.forEach(q => {
+      const answered = !!state.survey[q.name];
+      setQuestionError(q.name, false);
+      if (!answered && !missing) missing = q.name;
+    });
+    return missing;
+  }
+
+  async function sendSurvey() {
+    if (sending) return;
+    const missing = firstMissing();
+    if (missing) {
+      setQuestionError(missing, true);
+      document.querySelector(`input[name="${missing}"]`).focus();
+      return;
+    }
+    sending = true;
+    const btn = $("btn-send");
+    btn.disabled = true;
+    btn.textContent = tr("survey.sending");
+    state.survey.comment = $("f-comment").value.trim();
+
+    const config = window.__TEST_SURVEY_CONFIG__ || SURVEY_CONFIG;
+    const order = { lang: state.lang, classTime: state.classTime, cart: state.cart, slot: state.slot, payment: state.payment };
+    const body = buildSubmission(order, state.survey, config);
+    if (body) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), SEND_TIMEOUT_MS);
+      try {
+        await fetch(config.formAction, { method: "POST", mode: "no-cors", body, signal: ctrl.signal });
+      } catch (err) {
+        // Sending failed (offline, blocked, timed out): the student still gets the thank-you screen.
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    sending = false;
+    btn.disabled = false;
+    btn.textContent = tr("survey.send");
+    go("screen-thanks");
+  }
+
+  $("survey-form").addEventListener("submit", e => {
+    e.preventDefault();
+    sendSurvey();
+  });
+
   // ---------- start over ----------
   function resetOrder() {
     Object.assign(state, freshOrder());
     editingDetails = false;
     $("f-nickname").value = "";
     $("f-class-time").value = DEFAULT_CLASS_TIME;
+    $("f-comment").value = "";
     setTimeError(false);
+    QUESTIONS.forEach(q => setQuestionError(q.name, false));
     setAboutButton();
   }
 
-  $("btn-restart-confirm").addEventListener("click", () => {
+  ["btn-restart-confirm", "btn-restart"].forEach(id => $(id).addEventListener("click", () => {
     resetOrder();
     go("screen-home");
-  });
+  }));
 
   // ---------- initial paint ----------
   applyLanguage();

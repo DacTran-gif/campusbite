@@ -12,13 +12,18 @@ before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser.close(); });
 
 // Opens the site in a fresh context; any page error or console error fails the test at close().
-async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, init } = {}) {
+// allowFailedLoads: ignore the browser's own "Failed to load resource" line for deliberately blocked requests.
+async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, init, allowFailedLoads = false } = {}) {
   const context = await browser.newContext({ locale, viewport });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
-  page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+  page.on("console", m => {
+    if (m.type() !== "error") return;
+    if (allowFailedLoads && m.text().startsWith("Failed to load resource")) return;
+    errors.push("console: " + m.text());
+  });
   if (init) await page.addInitScript(init.fn, init.arg);
   await page.goto(URL);
   const close = async () => { await context.close(); assert.deepEqual(errors, []); };
@@ -167,5 +172,104 @@ test("about-screen error message follows the language", async () => {
   await page.click("#btn-lang");
   assert.equal(await page.textContent("#err-class-time"), STRINGS.zh["about.errTime"]);
   assert.equal(await page.textContent("#btn-about-submit"), STRINGS.zh["about.continue"]);
+  await close();
+});
+
+// ---------- Task 5: survey ----------
+const FORM = "https://docs.google.com/forms/d/e/TEST/formResponse";
+const TEST_CONFIG = {
+  formAction: FORM,
+  fields: {
+    lang: "entry.1", classTime: "entry.2", items: "entry.3", total: "entry.4", slot: "entry.5", spare: "entry.6",
+    payment: "entry.7", likely: "entry.8", fee: "entry.9", usualPay: "entry.10", frequency: "entry.11", comment: "entry.12",
+  },
+};
+const withConfig = { fn: cfg => { window.__TEST_SURVEY_CONFIG__ = cfg; }, arg: TEST_CONFIG };
+
+async function reachSurvey(page, opts) {
+  await reachReview(page, opts);
+  await page.click("#btn-confirm");
+  await page.click("#btn-feedback");
+  await page.waitForSelector("#screen-survey.active");
+}
+
+async function answerAll(page) {
+  await page.check('input[name="likely"][value="4"]');
+  await page.check('input[name="fee"][value="10"]');
+  await page.check('input[name="usualPay"][value="linepay"]');
+  await page.check('input[name="frequency"][value="3-4"]');
+  await page.fill("#f-comment", "Faster please");
+}
+
+test("survey requires Q1–Q4", async () => {
+  const { page, close } = await open();
+  await reachSurvey(page);
+  await page.click("#btn-send");
+  assert.ok(await page.isVisible("#screen-survey"));
+  assert.ok(await page.isVisible("#err-likely"));
+  assert.equal(await page.evaluate(() => document.activeElement.name), "likely");
+  await page.check('input[name="likely"][value="4"]');
+  await page.click("#btn-send");
+  assert.ok(await page.isVisible("#err-fee"));
+  assert.ok(!(await page.isVisible("#err-likely")));
+  await close();
+});
+
+test("configured survey sends one request without the nickname", async () => {
+  const { page, close } = await open({ init: withConfig });
+  const bodies = [];
+  await page.route("https://docs.google.com/**", route => { bodies.push(route.request().postData()); route.fulfill({ status: 200, body: "" }); });
+  await reachSurvey(page, { nickname: "<b>Mei</b>" });
+  await answerAll(page);
+  await page.evaluate(() => { const b = document.getElementById("btn-send"); b.click(); b.click(); });
+  await page.waitForSelector("#screen-thanks.active");
+  await page.waitForTimeout(300);
+  assert.equal(bodies.length, 1);
+  const p = new URLSearchParams(bodies[0]);
+  assert.equal(p.get("entry.3"), "sandwich x1, milktea x2");
+  assert.equal(p.get("entry.4"), "115");
+  assert.equal(p.get("entry.8"), "4");
+  assert.equal(p.get("entry.9"), "10");
+  assert.equal(p.get("entry.12"), "Faster please");
+  assert.ok(!bodies[0].includes("Mei"));
+  await close();
+});
+
+test("network failure still thanks the student", async () => {
+  const { page, close } = await open({ init: withConfig, allowFailedLoads: true });
+  await page.route("https://docs.google.com/**", route => route.abort());
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  await close();
+});
+
+test("unconfigured survey sends nothing and thanks the student", async () => {
+  const { page, close } = await open();
+  let requests = 0;
+  await page.route("https://docs.google.com/**", route => { requests++; route.abort(); });
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  assert.equal(requests, 0);
+  await close();
+});
+
+test("start over returns home with a clean order and same language", async () => {
+  const { page, close } = await open({ locale: "zh-TW" });
+  await reachSurvey(page, { nickname: "Mei", classTime: "14:00" });
+  await answerAll(page);
+  await page.click("#btn-send");
+  await page.waitForSelector("#screen-thanks.active");
+  await page.click("#btn-restart");
+  await page.waitForSelector("#screen-home.active");
+  assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
+  await page.click("#btn-start");
+  assert.equal(await page.inputValue("#f-class-time"), "12:15");
+  assert.equal(await page.inputValue("#f-nickname"), "");
+  await page.click("#btn-about-submit");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
   await close();
 });

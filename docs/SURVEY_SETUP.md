@@ -1,0 +1,73 @@
+# Connecting the survey to a Google Form
+
+When a student sends the survey, the website sends their answers and their demo order to a Google Form you own. Google then puts each response into a Google Sheet. It never sends the student's nickname.
+
+Until you finish these steps, the website sends nothing. Students still see the thank-you screen, so the site is safe to try at any time.
+
+## 1. Create the form (about 10 minutes)
+
+1. Go to <https://forms.google.com> and create a blank form, for example "CampusBite test responses".
+2. Add **12 questions**. Make every one **Short answer**, and don't make any of them required. Name them like this, in this order:
+
+   | # | Question title | What the site sends |
+   |---|---|---|
+   | 1 | Language | `en` or `zh` |
+   | 2 | Class time | e.g. `13:00` |
+   | 3 | Items | e.g. `sandwich x1, milktea x2` |
+   | 4 | Total (NT$) | e.g. `115` |
+   | 5 | Pickup time | e.g. `12:53` |
+   | 6 | Minutes to spare | `10`, `7` or `3` |
+   | 7 | Payment in demo | e.g. `jkopay` |
+   | 8 | Q1 How likely to use (1-5) | `1`–`5` |
+   | 9 | Q2 Fee willing to pay | `no`, `5`, `10`, `15+` |
+   | 10 | Q3 Usual payment at 7-Eleven | e.g. `linepay` |
+   | 11 | Q4 Lunch between classes | `never`, `1-2`, `3-4`, `daily` |
+   | 12 | Q5 Comment | free text |
+
+   Use **Short answer** even for the multiple-choice questions. The website already shows the choices, and short answers accept whatever it sends.
+3. Open the **Settings** tab and turn these **off**:
+   - "Restrict to users in Tunghai University" (or your school)
+   - "Collect email addresses"
+   - "Limit to 1 response"
+
+   If any of these is on, the website can't send responses.
+4. Open the **Responses** tab and click **Link to Sheets** to create the spreadsheet.
+
+## 2. Find the form's codes
+
+1. In the form's ⋮ menu, choose **Get pre-filled link**.
+2. Type something into every question (for example `a1`, `a2`, … `a12`), then click **Get link** → **Copy link**.
+3. Paste the link into a note. It looks like this:
+
+   ```
+   https://docs.google.com/forms/d/e/1FAIpQLSxxxx/viewform?usp=pp_url&entry.111111=a1&entry.222222=a2&...
+   ```
+
+   - Each `entry.NNNNNN` before `=a1`, `=a2`… is the code of that question.
+   - The part before `/viewform` is your form address.
+
+## 3. Put the codes into the website
+
+Open `js/survey-config.js` and fill it in:
+
+```js
+const SURVEY_CONFIG = {
+  formAction: "https://docs.google.com/forms/d/e/1FAIpQLSxxxx/formResponse",  // note: formResponse, not viewform
+  fields: {
+    lang: "entry.111111",      // the code next to a1
+    classTime: "entry.222222", // a2
+    items: "entry.333333",     // a3
+    // ... and so on, in the same order as the table above
+  },
+};
+```
+
+Commit the change. GitHub Pages updates the site within a minute or two.
+
+## 4. Test it
+
+1. Open the website and place a demo order.
+2. Answer the survey and send it.
+3. Within a few seconds, a new row should appear in the linked Google Sheet.
+
+If no row appears, check the Settings in step 1.3 and make sure `formAction` ends in `/formResponse`.

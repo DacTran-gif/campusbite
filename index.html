@@ -337,6 +337,17 @@
   .lang-btn { border: 1px solid var(--grey-border); background: #fff; color: var(--text); border-radius: 999px; padding: 5px 12px; font-size: 0.85rem; font-weight: 700; cursor: pointer; min-height: 32px; }
   .lang-btn:hover { background: var(--grey-bg); }
 
+  /* ---------- Survey ---------- */
+  .q { margin-bottom: 14px; }
+  .q legend { font-size: 0.95rem; }
+  .q .error-msg { color: var(--red); font-size: 0.82rem; margin-top: 5px; display: none; }
+  .q .error-msg.show { display: block; }
+  .scale-hint { display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.8rem; margin: 2px 0 4px; }
+  .opts.scale { display: flex; gap: 4px; }
+  .opts.scale .radio-row { flex: 1; flex-direction: column; gap: 4px; padding: 6px 0; border-top: none; text-align: center; }
+  .opts.scale .radio-row label { flex: none; }
+  .field textarea { width: 100%; padding: 12px 14px; font-size: 1rem; font-family: inherit; border: 1px solid var(--card-border); border-radius: 10px; color: var(--text); resize: vertical; }
+
   /* ---------- Home ---------- */
   .problem-card { background: var(--grey-bg); border: 1px solid var(--grey-border); border-radius: var(--radius); padding: 12px 14px; margin: 4px 0 6px; }
   .problem-card .section-label { margin: 0 0 4px; }
@@ -534,8 +545,59 @@
 
       <div class="demo-reminder" data-i18n="confirm.reminder"></div>
 
-      <button type="button" class="btn btn-green" id="btn-feedback" data-i18n="confirm.feedback" hidden></button>
+      <button type="button" class="btn btn-green" id="btn-feedback" data-i18n="confirm.feedback"></button>
       <button type="button" class="link-btn" id="btn-restart-confirm" data-i18n="confirm.restart"></button>
+    </div>
+  </section>
+
+  <!-- ===================== SURVEY ===================== -->
+  <section class="screen" id="screen-survey" aria-labelledby="survey-h">
+    <div class="nav-row">
+      <button type="button" class="back-btn" data-goto="screen-confirm" data-i18n="back"></button>
+    </div>
+    <h2 class="screen-title" id="survey-h" tabindex="-1" data-i18n="survey.title"></h2>
+    <p class="subhead" style="margin-top:6px;" data-i18n="survey.intro"></p>
+
+    <form id="survey-form" novalidate>
+      <fieldset class="q" aria-describedby="err-likely">
+        <legend data-i18n="survey.q1"></legend>
+        <p class="scale-hint"><span data-i18n="survey.q1low"></span><span data-i18n="survey.q1high"></span></p>
+        <div class="opts scale" id="opts-likely"></div>
+        <div class="error-msg" id="err-likely" role="alert"></div>
+      </fieldset>
+      <fieldset class="q" aria-describedby="err-fee">
+        <legend data-i18n="survey.q2"></legend>
+        <div class="opts" id="opts-fee"></div>
+        <div class="error-msg" id="err-fee" role="alert"></div>
+      </fieldset>
+      <fieldset class="q" aria-describedby="err-usualPay">
+        <legend data-i18n="survey.q3"></legend>
+        <div class="opts" id="opts-usualPay"></div>
+        <div class="error-msg" id="err-usualPay" role="alert"></div>
+      </fieldset>
+      <fieldset class="q" aria-describedby="err-frequency">
+        <legend data-i18n="survey.q4"></legend>
+        <div class="opts" id="opts-frequency"></div>
+        <div class="error-msg" id="err-frequency" role="alert"></div>
+      </fieldset>
+      <div class="field">
+        <label for="f-comment"><span data-i18n="survey.q5"></span> <span class="optional" data-i18n="about.optional"></span></label>
+        <textarea id="f-comment" name="comment" rows="3" maxlength="500"></textarea>
+      </div>
+      <button type="submit" class="btn btn-green" id="btn-send" data-i18n="survey.send"></button>
+    </form>
+  </section>
+
+  <!-- ===================== THANK YOU ===================== -->
+  <section class="screen" id="screen-thanks" aria-labelledby="thanks-h">
+    <div class="confirm-wrap">
+      <svg class="checkmark" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="40"/>
+        <path d="M30 52 L45 66 L72 36"/>
+      </svg>
+      <h2 class="headline" id="thanks-h" tabindex="-1" style="font-size:1.35rem;" data-i18n="thanks.title"></h2>
+      <p class="subhead" data-i18n="thanks.body"></p>
+      <button type="button" class="btn btn-green" id="btn-restart" data-i18n="thanks.restart"></button>
     </div>
   </section>
 
@@ -543,6 +605,7 @@
 
 <script src="js/logic.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/survey-config.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
