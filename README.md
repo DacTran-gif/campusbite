@@ -1,3 +1,5 @@
+<p align="center"><img src="src/assets/logo.png" alt="CampusBite logo" width="160"></p>
+
 # CampusBite
 
 CampusBite_Group 5, Tunghai University GMBA marketing project.
