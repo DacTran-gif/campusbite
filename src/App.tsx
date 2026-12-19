@@ -70,7 +70,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = HTML_LANG[lang];
-    document.title = t(lang, "app.name") + " — " + t(lang, "home.headline");
+    document.title = t(lang, "app.name");   // the tab shows just the logo and the name
   }, [lang]);
 
   // Every screen change is a browser history entry, so the phone's back gesture

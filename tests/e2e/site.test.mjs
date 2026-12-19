@@ -528,3 +528,15 @@ test("sending the survey does not change what the student typed in the comment b
   assert.equal(new URLSearchParams(bodies[0]).get(TEST_CONFIG.fields.comment), "great idea");
   await close();
 });
+
+test("the browser tab shows just the logo and \"CampusBite\", in both languages", async () => {
+  for (const locale of ["en-US", "zh-TW"]) {
+    const { page, close } = await open({ locale });
+    assert.equal(await page.title(), "CampusBite", locale);
+    await page.click("#btn-lang");
+    assert.equal(await page.title(), "CampusBite", locale + " after switching language");
+    await close();
+  }
+  const html = await (await fetch(SITE)).text();   // what the tab shows before the app starts
+  assert.match(html, /<title>CampusBite<\/title>/);
+});
