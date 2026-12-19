@@ -53,6 +53,7 @@ export default function App() {
     (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en");
   const [order, setOrder] = useState<OrderState>(freshOrder);
   const [screen, setScreen] = useState<ScreenId>("screen-home");
+  const [navCount, setNavCount] = useState(0);   // bumps on every navigation, even to the screen already showing
   const [editingDetails, setEditingDetails] = useState(false);
   const [draft, setDraft] = useState<AboutDraft>(freshDraft);
   const [surveyError, setSurveyError] = useState<SurveyKey | null>(null);
@@ -77,6 +78,7 @@ export default function App() {
   const go = useCallback((id: ScreenId, { push = true }: { push?: boolean } = {}) => {
     screenRef.current = id;
     setScreen(id);
+    setNavCount(n => n + 1);
     if (push) history.pushState({ screen: id }, "");
   }, []);
 
@@ -91,6 +93,9 @@ export default function App() {
 
   useEffect(() => {
     history.replaceState({ screen: "screen-home" }, "");
+    // The app scrolls to the top on every screen change itself; without this the browser
+    // restores an old scroll position after a back/forward gesture and undoes it.
+    history.scrollRestoration = "manual";
     const onPop = (e: PopStateEvent) => {
       const target: ScreenId = (e.state && e.state.screen) || "screen-home";
       let current = orderRef.current;
@@ -107,13 +112,14 @@ export default function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, [go, resetOrder]);
 
-  // On every screen change (not the first paint): scroll up and focus the screen's heading.
-  const firstPaint = useRef(true);
+  // After every navigation (not on first load): scroll up and focus the screen's heading.
+  // Keyed on navCount, so a back gesture redirected to the screen already showing still does it,
+  // and React StrictMode's double effect run in development does nothing on first load.
   useEffect(() => {
-    if (firstPaint.current) { firstPaint.current = false; return; }
+    if (navCount === 0) return;
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>(`#${screen} [tabindex="-1"]`)?.focus();
-  }, [screen]);
+  }, [screen, navCount]);
 
   const update = (patch: Partial<OrderState>) => setOrder(o => ({ ...o, ...patch }));
 
@@ -158,8 +164,8 @@ export default function App() {
     }
     sendingRef.current = true;
     setSending(true);
+    // Trim only what is sent; the comment box keeps exactly what the student typed.
     const survey = { ...current.survey, comment: (current.survey.comment || "").trim() };
-    setOrder(o => ({ ...o, survey }));
 
     const config = window.__TEST_SURVEY_CONFIG__ ?? SURVEY_CONFIG;
     const body = buildSubmission(
@@ -224,9 +230,9 @@ export default function App() {
   }
 
   return (
-    <div className="phone" role="application" aria-label={T("app.aria")}>
+    <div className="phone">
       <TopBar T={T} onToggleLang={() => setLang(l => (l === "en" ? "zh" : "en"))} />
-      {content}
+      <main>{content}</main>
     </div>
   );
 }

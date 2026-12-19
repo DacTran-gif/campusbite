@@ -1,4 +1,5 @@
-/* CampusBite styles — carried over unchanged from the plain-HTML version. */
+/* CampusBite styles — carried over from the plain-HTML version; button green and two grey texts
+   darkened (Dec 2026) to meet WCAG AA contrast. */
 :root {
   --green: #1f9d55;
   --green-dark: #167a41;
@@ -44,6 +45,8 @@ html, body {
   box-shadow: 0 0 40px rgba(0,0,0,0.12);
   overflow-x: clip; /* the slide-in animation must not cause sideways scroll */
 }
+
+main { flex: 1; display: flex; flex-direction: column; }
 
 .topbar {
   display: flex;
@@ -146,7 +149,7 @@ h1.headline { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; letter-sp
   transition: background 0.15s, opacity 0.15s;
   margin-top: 8px;
 }
-.btn-green { background: var(--green); color: #fff; }
+.btn-green { background: #15803d; color: #fff; }   /* 5.0:1 with white text (var(--green) is 3.5:1) */
 .btn-green:hover { background: var(--green-dark); }
 .btn-green:disabled { background: #9ca3af; cursor: not-allowed; opacity: 0.8; }
 
@@ -218,7 +221,7 @@ h1.headline { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; letter-sp
 .demo-reminder {
   background: var(--grey-bg);
   border: 1px solid var(--grey-border);
-  color: var(--text-muted);
+  color: #5f6672;   /* 5.3:1 on the grey box */
   border-radius: 10px;
   padding: 11px 14px;
   font-size: 0.85rem;
@@ -352,7 +355,7 @@ legend { font-weight: 700; font-size: 0.92rem; padding: 0 6px; }
 
 /* ---------- Home ---------- */
 .problem-card { background: var(--grey-bg); border: 1px solid var(--grey-border); border-radius: var(--radius); padding: 12px 14px; margin: 4px 0 6px; }
-.problem-card .section-label { margin: 0 0 4px; }
+.problem-card .section-label { margin: 0 0 4px; color: #5f6672; }   /* 5.3:1 on the grey card */
 .steps { list-style: none; margin: 0 0 14px; }
 .steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #eef0f2; }
 .steps li:last-child { border-bottom: none; }

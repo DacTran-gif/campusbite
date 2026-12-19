@@ -1,5 +1,5 @@
 // Browser tests (Playwright) against the production build served by `vite preview`.
-// Run with: npm run test:e2e   (builds first, then: node --experimental-strip-types --test tests/e2e/)
+// Run with: npm run test:e2e   (builds first, then: node --experimental-strip-types --test tests/e2e/*.test.mjs)
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
@@ -451,4 +451,80 @@ test("top bar stays on one line with the logo; the name shows where there is roo
     assert.equal((await page.textContent(".topbar .appname")).trim(), "CampusBite");
     await close();
   }
+});
+
+// --- accessibility and bug-fix checks (Dec 2026 review) ---
+const AXE_PATH = new URL("../../node_modules/axe-core/axe.min.js", import.meta.url).pathname;
+
+async function axeProblems(page) {
+  await page.waitForTimeout(350);   // let the slide-in animation finish so colours are final
+  await page.addScriptTag({ path: AXE_PATH });
+  return page.evaluate(async () => {
+    const r = await window.axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] },
+      rules: { "label-content-name-mismatch": { enabled: true } },   // experimental in axe: spoken name must contain the visible text
+    });
+    return r.violations
+      .filter(v => v.impact === "serious" || v.impact === "critical" || v.id === "landmark-one-main" || v.id === "region")
+      .map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join(", ")}`);
+  });
+}
+
+test("no serious accessibility problems on any screen, in either language", async () => {
+  for (const locale of ["en-US", "zh-TW"]) {
+    const { page, close } = await open({ locale });
+    const found = {};
+    const scan = async name => { const p = await axeProblems(page); if (p.length) found[name] = p; };
+    await scan("home");
+    await page.click("#btn-start"); await scan("about");
+    await page.fill("#f-class-time", ""); await page.click("#btn-about-submit"); await scan("about-error");
+    await page.fill("#f-class-time", "12:15"); await page.click("#btn-about-submit"); await scan("menu");
+    await page.click('[data-inc="coffee"]'); await page.click("#btn-review"); await scan("review");
+    await page.click("#btn-confirm"); await scan("confirm");
+    await page.click("#btn-feedback"); await page.click("#btn-send"); await scan("survey-error");
+    await answerAll(page); await page.click("#btn-send"); await page.waitForSelector("#screen-thanks.active"); await scan("thanks");
+    assert.deepEqual(found, {}, locale);
+    await close();
+  }
+});
+
+test("the page is not one big 'application' region; screens sit in a main landmark", async () => {
+  const { page, close } = await open();
+  assert.equal(await page.getAttribute(".phone", "role"), null);
+  assert.ok(await page.isVisible("main #screen-home.active"));
+  assert.ok(await page.isVisible("header.topbar"));
+  await close();
+});
+
+test("a back gesture redirected to the screen already showing still scrolls up and focuses its heading", async () => {
+  const { page, close } = await open({ viewport: { width: 390, height: 500 } });
+  await reachReview(page);
+  await page.click("#btn-confirm");
+  await page.click("#btn-restart-confirm");
+  await page.waitForSelector("#screen-home.active");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  assert.ok(await page.evaluate(() => window.scrollY) > 100);
+  await page.goBack();                       // confirm, but the order is gone → stays on Home
+  await page.waitForFunction(() => window.scrollY === 0);
+  assert.ok(await page.isVisible("#screen-home.active"));
+  assert.equal(await page.evaluate(() => document.activeElement.id), "home-h");
+  await close();
+});
+
+test("sending the survey does not change what the student typed in the comment box", async () => {
+  const { page, close } = await open({ init: withConfig });
+  const bodies = [];
+  await page.route("https://docs.google.com/**", route => {
+    bodies.push(route.request().postData());
+    setTimeout(() => route.fulfill({ status: 200, body: "" }).catch(() => {}), 800);
+  });
+  await reachSurvey(page);
+  await answerAll(page);
+  await page.fill("#f-comment", "  great idea  ");
+  await page.click("#btn-send");
+  await page.waitForSelector("#btn-send:disabled");
+  assert.equal(await page.inputValue("#f-comment"), "  great idea  ");
+  await page.waitForSelector("#screen-thanks.active");
+  assert.equal(new URLSearchParams(bodies[0]).get(TEST_CONFIG.fields.comment), "great idea");
+  await close();
 });
