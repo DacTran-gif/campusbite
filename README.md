@@ -45,7 +45,7 @@ Each response contains the language, class time, items, total, pickup time, minu
 ## For the group: please check
 
 - **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). Please proofread it.
-- **Survey questions and answer choices:** also in `src/lib/i18n.ts` (`survey.*`). If you change the choices, update the list in `docs/SURVEY_SETUP.md` too.
+- **Survey questions and answer choices:** the wording is in `src/lib/i18n.ts` (`survey.*`); the values that get sent (e.g. `1to2`) are in `src/screens/Survey.tsx` (`QUESTIONS`). If you change the choices, change both and update the list in `docs/SURVEY_SETUP.md` too.
 - **Fixed demo numbers:** pickup times are 10, 7 and 3 minutes before class, and "minutes saved" is a fixed estimate of 8. Both are in `src/lib/logic.ts`.
 
 ## How it's built

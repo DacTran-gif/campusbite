@@ -8,10 +8,9 @@ export const HTML_LANG: Record<Lang, string> = { en: "en", zh: "zh-Hant-TW" };
 
 const en = {
   "app.name": "CampusBite",
-  "app.aria": "CampusBite campus pre-order demo",
   "badge": "Student project — demo only",
   "lang.toggle": "中文",
-  "lang.toggleAria": "Switch language to Chinese",
+  "lang.toggleAria": "中文 — switch language to Chinese",
   "back": "‹ Back",
   "footer": "Demo only · Sample 7-Eleven menu · No payment · No real order placed",
   "home.headline": "Lunch between classes, no line.",
@@ -124,10 +123,9 @@ export type StringKey = keyof typeof en;
 
 const zh: Record<StringKey, string> = {
   "app.name": "CampusBite",
-  "app.aria": "CampusBite 校園預購示範",
   "badge": "學生專案 — 僅供示範",
   "lang.toggle": "English",
-  "lang.toggleAria": "切換為英文",
+  "lang.toggleAria": "English — 切換為英文",
   "back": "‹ 返回",
   "footer": "僅供示範 · 7-ELEVEN 範例菜單 · 不收費 · 不會真的下單",
   "home.headline": "下課買午餐，不用排隊。",
@@ -162,8 +160,8 @@ const zh: Record<StringKey, string> = {
   "menu.add": "增加一份{name}",
   "menu.remove": "減少一份{name}",
   "popular": "熱門",
-  "back.toAbout": "回到關於你",
-  "back.toMenu": "回到菜單",
+  "back.toAbout": "返回關於你",
+  "back.toMenu": "返回菜單",
   "item.sandwich": "蛋沙拉三明治",
   "item.hotdog": "經典大亨堡",
   "item.riceball": "鮪魚飯糰",
