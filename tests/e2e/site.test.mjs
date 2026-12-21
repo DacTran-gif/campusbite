@@ -834,3 +834,12 @@ test("the logo is a round PNG on a transparent background, with a shadow that fo
   assert.match(style.filter, /drop-shadow/);
   await close();
 });
+
+test("notes are not slanted in Chinese (CJK has no real italic)", async () => {
+  const { page, close } = await open({ locale: "zh-TW" });
+  await reachReview(page);
+  assert.equal(await page.$eval("#pay-ahead-note", el => getComputedStyle(el).fontStyle), "normal");
+  await page.click("#btn-lang");
+  assert.equal(await page.$eval("#pay-ahead-note", el => getComputedStyle(el).fontStyle), "italic");
+  await close();
+});

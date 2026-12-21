@@ -319,6 +319,7 @@ h1.headline { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; letter-sp
 .name-chip .label { font-weight: 600; }
 
 .note-italic { color: var(--text-muted); font-style: italic; font-size: 0.88rem; margin: 6px 0 2px; }
+:lang(zh) .note-italic { font-style: normal; }   /* Chinese has no true italic; slanted CJK looks broken */
 
 .fit-verdict {
   display: flex; align-items: flex-start; gap: 10px;
