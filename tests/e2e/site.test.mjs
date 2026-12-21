@@ -49,9 +49,9 @@ async function reachMenu(page, { nickname = "", classTime = "12:15" } = {}) {
 
 async function reachReview(page, opts) {
   await reachMenu(page, opts);
-  await page.click('[data-inc="sandwich"]');
-  await page.click('[data-inc="milktea"]');
-  await page.click('[data-inc="milktea"]');
+  await page.click('[data-inc="chicken"]');
+  await page.click('[data-inc="citytea"]');
+  await page.click('[data-inc="citytea"]');
   await page.click("#btn-review");
   await page.waitForSelector("#screen-review.active");
 }
@@ -75,7 +75,7 @@ test("loads at the Pages sub-path with no failed requests", async () => {
 test("reload mid-order reopens on Home", async () => {
   const { page, close } = await open();
   await reachMenu(page);
-  await page.click('[data-inc="water"]');
+  await page.click('[data-inc="egg"]');
   await page.reload();
   await page.waitForSelector("#screen-home.active");
   await close();
@@ -84,22 +84,22 @@ test("reload mid-order reopens on Home", async () => {
 test("rapid taps count every tap", async () => {
   const { page, close } = await open();
   await reachMenu(page);
-  await page.evaluate(() => { const b = document.querySelector('[data-inc="water"]'); for (let i = 0; i < 5; i++) b.click(); });
-  assert.equal(await page.textContent("#count-water"), "5");
-  assert.equal(await page.textContent("#menu-cart-total"), "NT$100");
+  await page.evaluate(() => { const b = document.querySelector('[data-inc="egg"]'); for (let i = 0; i < 5; i++) b.click(); });
+  assert.equal(await page.textContent("#count-egg"), "5");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$125");
   await close();
 });
 
 test("back from confirm returns to review with the current order", async () => {
   const { page, close } = await open();
   await reachReview(page);
-  await page.check('input[name="slot"][value="12:12"]');
+  await page.check('input[name="slot"][value="12:10"]');
   await page.click("#btn-confirm");
   await page.waitForSelector("#screen-confirm.active");
   await page.goBack();
   await page.waitForSelector("#screen-review.active");
-  assert.ok(await page.isChecked('input[name="slot"][value="12:12"]'));
-  assert.equal(await page.textContent("#review-total"), "NT$115");
+  assert.ok(await page.isChecked('input[name="slot"][value="12:10"]'));
+  assert.equal(await page.textContent("#review-total"), "NT$159");
   await close();
 });
 
@@ -107,21 +107,21 @@ test("happy path: home → about → menu → review → confirm", async () => {
   const { page, close } = await open();
   assert.ok(await page.isVisible("#screen-home"));
   await reachMenu(page, { nickname: "Mei", classTime: "13:00" });
-  await page.click('[data-inc="sandwich"]');
-  await page.click('[data-inc="milktea"]');
-  await page.click('[data-inc="milktea"]');
-  assert.equal(await page.textContent("#menu-cart-total"), "NT$115");
+  await page.click('[data-inc="chicken"]');
+  await page.click('[data-inc="citytea"]');
+  await page.click('[data-inc="citytea"]');
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$159");
   assert.equal(await page.locator(".tag-popular").count(), 2);
   await page.click("#btn-review");
-  assert.deepEqual(await slotValues(page), ["12:50", "12:53", "12:57"]);
-  await page.check('input[name="slot"][value="12:53"]');
-  assert.equal(await page.textContent("#fit-verdict-text"), "7 minutes between pickup and your 13:00 class.");
+  assert.deepEqual(await slotValues(page), ["12:45", "12:50", "12:55"]);
+  await page.check('input[name="slot"][value="12:50"]');
+  assert.equal(await page.textContent("#fit-verdict-text"), "10 minutes between pickup and your 13:00 class.");
   assert.equal(await page.textContent("#review-name"), "Mei");
   await page.check("#pay-jkopay");
   await page.click("#btn-confirm");
   await page.waitForSelector("#screen-confirm.active");
   assert.match(await page.textContent("#confirm-code"), /^7E-\d{4}$/);
-  assert.equal(await page.textContent("#confirm-time"), "12:53");
+  assert.equal(await page.textContent("#confirm-time"), "12:50");
   assert.match(await page.textContent("#confirm-saved"), /8 minutes/);
   assert.equal(await page.textContent("#confirm-payment"), "JKOPAY");
   await close();
@@ -150,14 +150,14 @@ test("nickname markup is shown as text", async () => {
 test("edit details with a new class time resets slots", async () => {
   const { page, close } = await open();
   await reachReview(page);
-  await page.check('input[name="slot"][value="12:12"]');
+  await page.check('input[name="slot"][value="12:10"]');
   await page.click("#btn-edit-details");
   await page.fill("#f-class-time", "14:00");
   await page.click("#btn-about-submit");
   await page.waitForSelector("#screen-review.active");
-  assert.deepEqual(await slotValues(page), ["13:50", "13:53", "13:57"]);
-  assert.ok(await page.isChecked('input[name="slot"][value="13:50"]'));
-  assert.equal(await page.textContent("#fit-verdict-text"), "10 minutes between pickup and your 14:00 class.");
+  assert.deepEqual(await slotValues(page), ["13:45", "13:50", "13:55"]);
+  assert.ok(await page.isChecked('input[name="slot"][value="13:45"]'));
+  assert.equal(await page.textContent("#fit-verdict-text"), "15 minutes between pickup and your 14:00 class.");
   await close();
 });
 
@@ -184,19 +184,19 @@ test("no sideways scroll at 360px and 1280px", async () => {
 test("switching language mid-order keeps choices and re-renders everything", async () => {
   const { page, close } = await open();
   await reachReview(page, { nickname: "Mei" });
-  await page.check('input[name="slot"][value="12:08"]');
+  await page.check('input[name="slot"][value="12:05"]');
   await page.check("#pay-jkopay");
   await page.click("#btn-lang");
   assert.equal(await page.getAttribute("html", "lang"), "zh-Hant-TW");
   assert.equal(await page.textContent("#btn-lang"), "English");
   assert.equal(await page.evaluate(() => document.activeElement.id), "btn-lang");
-  assert.equal(await page.textContent("#review-total"), "NT$115");
-  assert.ok(await page.isChecked('input[name="slot"][value="12:08"]'));
+  assert.equal(await page.textContent("#review-total"), "NT$159");
+  assert.ok(await page.isChecked('input[name="slot"][value="12:05"]'));
   assert.ok(await page.isChecked("#pay-jkopay"));
-  assert.equal(await page.textContent("#fit-verdict-text"), t("zh", "review.spare", { n: 7, time: "12:15" }));
+  assert.equal(await page.textContent("#fit-verdict-text"), t("zh", "review.spare", { n: 10, time: "12:15" }));
   const names = await page.$$eval(".review-line .rl-name", els => els.map(e => e.textContent));
-  assert.ok(names[0].includes(STRINGS.zh["item.sandwich"]));
-  assert.ok(names[1].includes(STRINGS.zh["item.milktea"]));
+  assert.ok(names[0].includes(STRINGS.zh["item.chicken"]));
+  assert.ok(names[1].includes(STRINGS.zh["item.citytea"]));
   assert.equal(await page.textContent('label[for="pay-jkopay"]'), STRINGS.zh["pay.jkopay"]);
   const visible = await page.innerText(".phone");
   for (const [k, en] of Object.entries(STRINGS.en)) {
@@ -206,7 +206,7 @@ test("switching language mid-order keeps choices and re-renders everything", asy
   // and back again
   await page.click("#btn-lang");
   assert.equal(await page.getAttribute("html", "lang"), "en");
-  assert.equal(await page.textContent("#fit-verdict-text"), "7 minutes between pickup and your 12:15 class.");
+  assert.equal(await page.textContent("#fit-verdict-text"), "10 minutes between pickup and your 12:15 class.");
   await close();
 });
 
@@ -279,8 +279,8 @@ test("configured survey sends one request without the nickname", async () => {
   await page.waitForTimeout(300);
   assert.equal(bodies.length, 1);
   const p = new URLSearchParams(bodies[0]);
-  assert.equal(p.get("entry.3"), "sandwich x1, milktea x2");
-  assert.equal(p.get("entry.4"), "115");
+  assert.equal(p.get("entry.3"), "chicken x1, citytea x2");
+  assert.equal(p.get("entry.4"), "159");
   assert.equal(p.get("entry.8"), "4");
   assert.equal(p.get("entry.9"), "10");
   assert.equal(p.get("entry.11"), "3to4");
@@ -334,7 +334,7 @@ test("phone back gesture returns to the previous screen and keeps the order", as
   await reachReview(page);
   await page.goBack();
   await page.waitForSelector("#screen-menu.active");
-  assert.equal(await page.textContent("#menu-cart-total"), "NT$115");
+  assert.equal(await page.textContent("#menu-cart-total"), "NT$159");
   await page.goBack();
   await page.waitForSelector("#screen-about.active");
   await page.goForward();
@@ -479,7 +479,7 @@ test("no serious accessibility problems on any screen, in either language", asyn
     await page.click("#btn-start"); await scan("about");
     await page.fill("#f-class-time", ""); await page.click("#btn-about-submit"); await scan("about-error");
     await page.fill("#f-class-time", "12:15"); await page.click("#btn-about-submit"); await scan("menu");
-    await page.click('[data-inc="coffee"]'); await page.click("#btn-review"); await scan("review");
+    await page.click('[data-inc="citycafe"]'); await page.click("#btn-review"); await scan("review");
     await page.click("#btn-confirm"); await scan("confirm");
     await page.click("#btn-feedback"); await page.click("#btn-send"); await scan("survey-error");
     await answerAll(page); await page.click("#btn-send"); await page.waitForSelector("#screen-thanks.active"); await scan("thanks");

@@ -1,5 +1,6 @@
 import type { StringKey } from "./lib/i18n.ts";
 import type { Cart, PaymentId, SurveyAnswers } from "./lib/logic.ts";
+import type { StoreId } from "./stores.ts";
 
 export type ScreenId =
   | "screen-home" | "screen-about" | "screen-menu" | "screen-review"
@@ -17,7 +18,9 @@ export interface AboutDraft {
 
 export interface OrderState {
   nickname: string;
+  classDate: string;        // YYYY-MM-DD
   classTime: string;
+  store: StoreId;
   cart: Cart;
   slot: string | null;      // chosen pickup slot; null = first slot for the class time
   payment: PaymentId;

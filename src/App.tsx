@@ -5,6 +5,7 @@ import {
   DEFAULT_CLASS_TIME, buildSubmission, cartCount, pickupCode, pickupSlots,
   type ItemId, type SurveyConfig, type SurveyKey,
 } from "./lib/logic.ts";
+import { todayISO } from "./lib/schedule.ts";
 import { SURVEY_CONFIG } from "./surveyConfig.ts";
 import TopBar from "./components/TopBar.tsx";
 import Home from "./screens/Home.tsx";
@@ -23,7 +24,9 @@ const SEND_TIMEOUT_MS = 8000;
 
 const freshOrder = (): OrderState => ({
   nickname: "",
+  classDate: todayISO(),
   classTime: DEFAULT_CLASS_TIME,
+  store: "dongli",
   cart: {},
   slot: null,
   payment: "linepay",
@@ -169,7 +172,7 @@ export default function App() {
 
     const config = window.__TEST_SURVEY_CONFIG__ ?? SURVEY_CONFIG;
     const body = buildSubmission(
-      { lang, classTime: current.classTime, cart: current.cart, slot: effectiveSlot(current), payment: current.payment },
+      { lang, classDate: current.classDate, classTime: current.classTime, store: current.store, cart: current.cart, slot: effectiveSlot(current), payment: current.payment },
       survey, config);
     if (body) {
       const ctrl = new AbortController();

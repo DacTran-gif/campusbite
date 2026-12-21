@@ -19,6 +19,13 @@ test("every menu item and payment has a name", () => {
   for (const p of PAYMENTS) expect(STRINGS.en[`pay.${p.id}` as StringKey]).toBeTruthy();
 });
 
+test("every label and prep chip has a name", () => {
+  for (const m of MENU) {
+    if (m.prep !== "drink") expect(STRINGS.en[`prep.${m.prep}` as StringKey], m.id).toBeTruthy();
+    for (const l of m.labels ?? []) expect(STRINGS.en[`label.${l}` as StringKey], l).toBeTruthy();
+  }
+});
+
 test("placeholders match between languages", () => {
   const ph = (s: string) => (s.match(/\{\w+\}/g) || []).sort().join();
   for (const k of Object.keys(STRINGS.en) as StringKey[]) expect(ph(STRINGS.zh[k]), k).toBe(ph(STRINGS.en[k]));
@@ -40,6 +47,6 @@ test("t substitutes and falls back", () => {
 });
 
 test("zh text is actually Chinese where it should be", () => {
-  for (const k of ["home.headline", "home.cta", "review.spare", "survey.send", "item.milktea"] as StringKey[])
+  for (const k of ["home.headline", "home.cta", "review.spare", "survey.send", "item.citytea"] as StringKey[])
     expect(STRINGS.zh[k]).toMatch(/[一-鿿]/);
 });

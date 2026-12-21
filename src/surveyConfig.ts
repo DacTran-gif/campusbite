@@ -24,5 +24,8 @@ export const SURVEY_CONFIG: SurveyConfig = {
     usualPay: "",    // Q3 Usual payment at 7-Eleven
     frequency: "",   // Q4 Lunch between classes per week
     comment: "",     // Q5 Comment
+    classDate: "",   // Class date (YYYY-MM-DD)
+    store: "",       // Pickup store (mgmt / alumni / dongli)
+    dayType: "",     // Day type (weekday / weekend / holiday / vacation / noAfternoon / outside)
   },
 };
