@@ -828,6 +828,18 @@ test("the logo is a round PNG on a transparent background, with a shadow that fo
     return { corners: [a(0, 0), a(w, 0), a(0, h), a(w, h)], centre: a(w >> 1, h >> 1) };
   });
   assert.deepEqual(corners.corners, [0, 0, 0, 0]);
+  // no leftover background blue anywhere, e.g. inside the letters of "Bite" (the logo itself has no blue)
+  const blue = await page.$eval(img, el => {
+    const c = document.createElement("canvas");
+    c.width = el.naturalWidth; c.height = el.naturalHeight;
+    const g = c.getContext("2d");
+    g.drawImage(el, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40 && d[i + 2] > d[i] + 30 && d[i + 2] > d[i + 1] + 15) n++;
+    return n;
+  });
+  assert.equal(blue, 0, `${blue} blue pixels left in the logo`);
   assert.equal(corners.centre, 255);
   const style = await page.$eval(img, el => { const s = getComputedStyle(el); return { box: s.boxShadow, filter: s.filter }; });
   assert.equal(style.box, "none");
