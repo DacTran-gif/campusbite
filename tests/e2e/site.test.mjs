@@ -22,9 +22,11 @@ after(async () => {
 
 // Opens the site in a fresh context; any page error or console error fails the test at close().
 // allowFailedLoads: ignore the browser's own "Failed to load resource" line for deliberately blocked requests.
-async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, init, allowFailedLoads = false } = {}) {
-  const context = await browser.newContext({ locale, viewport });
+// now: the fixed device clock (Taipei time). The default is Monday 2026-12-21 09:00, a normal class day.
+async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, init, allowFailedLoads = false, now = "2026-12-21T09:00:00+08:00" } = {}) {
+  const context = await browser.newContext({ locale, viewport, timezoneId: "Asia/Taipei" });
   const page = await context.newPage();
+  await page.clock.setFixedTime(new Date(now));
   page.setDefaultTimeout(5000);
   const errors = [];
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
@@ -39,10 +41,12 @@ async function open({ locale = "en-US", viewport = { width: 390, height: 844 }, 
   return { page, close, errors };
 }
 
-async function reachMenu(page, { nickname = "", classTime = "12:15" } = {}) {
+async function reachMenu(page, { nickname = "", classTime = "12:15", store = "dongli", classDate } = {}) {
   await page.click("#btn-start");
   if (nickname) await page.fill("#f-nickname", nickname);
+  if (classDate) await page.fill("#f-class-date", classDate);
   await page.fill("#f-class-time", classTime);
+  if (store) await page.check(`#store-${store}`);
   await page.click("#btn-about-submit");
   await page.waitForSelector("#screen-menu.active");
 }
@@ -323,6 +327,8 @@ test("start over returns home with a clean order and same language", async () =>
   await page.click("#btn-start");
   assert.equal(await page.inputValue("#f-class-time"), "12:15");
   assert.equal(await page.inputValue("#f-nickname"), "");
+  assert.equal(await page.locator('input[name="store"]:checked').count(), 0);
+  await page.check("#store-dongli");
   await page.click("#btn-about-submit");
   assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
   await close();
@@ -366,6 +372,7 @@ test("back from thank-you does not reopen the survey", async () => {
   await page.goBack();
   await page.waitForSelector("#screen-home.active");
   await page.click("#btn-start");
+  await page.check("#store-dongli");
   await page.click("#btn-about-submit");
   assert.equal(await page.textContent("#menu-cart-total"), "NT$0");
   await close();
@@ -478,7 +485,7 @@ test("no serious accessibility problems on any screen, in either language", asyn
     await scan("home");
     await page.click("#btn-start"); await scan("about");
     await page.fill("#f-class-time", ""); await page.click("#btn-about-submit"); await scan("about-error");
-    await page.fill("#f-class-time", "12:15"); await page.click("#btn-about-submit"); await scan("menu");
+    await page.fill("#f-class-time", "12:15"); await page.check("#store-mgmt"); await page.click("#btn-about-submit"); await scan("menu");
     await page.click('[data-inc="citycafe"]'); await page.click("#btn-review"); await scan("review");
     await page.click("#btn-confirm"); await scan("confirm");
     await page.click("#btn-feedback"); await page.click("#btn-send"); await scan("survey-error");
@@ -539,4 +546,110 @@ test("the browser tab shows just the logo and \"CampusBite\", in both languages"
   }
   const html = await (await fetch(SITE)).text();   // what the tab shows before the app starts
   assert.match(html, /<title>CampusBite<\/title>/);
+});
+
+// ---------- Tunghai realism: class date and pickup store ----------
+
+test("About shows the three stores with both names and today's hours", async () => {
+  for (const locale of ["en-US", "zh-TW"]) {
+    const { page, close } = await open({ locale });
+    await page.click("#btn-start");
+    assert.equal(await page.inputValue("#f-class-date"), "2026-12-21");
+    const mgmt = await page.textContent('label[for="store-mgmt"]');
+    for (const part of ["7-ELEVEN 管院門市", "Management College Store", "07:30–21:30"]) assert.ok(mgmt.includes(part), `${locale}: ${part}`);
+    assert.ok((await page.textContent('label[for="store-alumni"]')).includes("Alumni Hall Store"));
+    assert.ok((await page.textContent('label[for="store-dongli"]')).includes("7-ELEVEN 東儷門市"));
+    assert.equal(await page.locator('input[name="store"]:checked').count(), 0);
+    assert.equal(await page.textContent("#store-note"), t(locale === "en-US" ? "en" : "zh", "about.storeNote"));
+    assert.equal(await page.locator("#day-warning").count(), 0);
+    await close();
+  }
+});
+
+test("weekend date shows weekend hours and the exam-week note", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-date", "2026-12-26");
+  assert.ok((await page.textContent('label[for="store-mgmt"]')).includes("08:00–15:00"));
+  const info = await page.textContent("#class-date-info");
+  assert.ok(info.includes("Saturday"), info);
+  assert.ok(info.includes("Final exam"), info);
+  await close();
+});
+
+test("holiday, vacation and no-afternoon dates warn but do not block", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-date", "2026-12-25");
+  assert.ok((await page.textContent("#day-warning")).includes("Christmas"));
+  assert.ok((await page.textContent('label[for="store-mgmt"]')).includes("08:00–15:00"));
+  await page.fill("#f-class-date", "2027-01-20");
+  assert.ok((await page.textContent("#day-warning")).includes(t("en", "warn.vacation")));
+  await page.fill("#f-class-date", "2026-12-24");
+  await page.fill("#f-class-time", "13:00");
+  assert.ok((await page.textContent("#day-warning")).includes(t("en", "warn.noAfternoon")));
+  await page.fill("#f-class-time", "10:00");
+  assert.equal(await page.locator("#day-warning").count(), 0);
+  await page.fill("#f-class-date", "2027-09-01");
+  assert.ok((await page.textContent("#day-warning")).includes(t("en", "warn.outside")));
+  await page.check("#store-dongli");
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#screen-menu.active");
+  await close();
+});
+
+test("Continue needs a date and a store", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-date", "");
+  await page.click("#btn-about-submit");
+  assert.ok(await page.isVisible("#err-class-date.show"));
+  assert.equal(await page.textContent("#err-class-date"), t("en", "about.errDate"));
+  assert.equal(await page.getAttribute("#f-class-date", "aria-invalid"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "f-class-date");
+  assert.ok(await page.isVisible("#screen-about"));
+  await page.fill("#f-class-date", "2026-12-22");
+  assert.ok(!(await page.isVisible("#err-class-date.show")));
+  await page.click("#btn-about-submit");
+  assert.ok(await page.isVisible("#err-store.show"));
+  assert.equal(await page.textContent("#err-store"), t("en", "about.errStore"));
+  assert.equal(await page.evaluate(() => document.activeElement.name), "store");
+  await page.check("#store-alumni");
+  assert.ok(!(await page.isVisible("#err-store.show")));
+  await page.click("#btn-about-submit");
+  await page.waitForSelector("#screen-menu.active");
+  await close();
+});
+
+test("language switch keeps date and store and re-translates hours notes", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.check("#store-alumni");
+  await page.fill("#f-class-date", "2026-12-25");
+  await page.click("#btn-lang");
+  assert.ok(await page.isChecked("#store-alumni"));
+  assert.equal(await page.inputValue("#f-class-date"), "2026-12-25");
+  assert.ok((await page.textContent("#day-warning")).includes(t("zh", "warn.holiday", { name: "聖誕節" })));
+  assert.ok((await page.textContent("#class-date-info")).includes("星期五"));
+  assert.equal(await page.textContent("#store-note"), t("zh", "about.storeNote"));
+  await close();
+});
+
+test("date and store survive Back and edit details", async () => {
+  const { page, close } = await open();
+  await page.click("#btn-start");
+  await page.fill("#f-class-date", "2026-12-23");
+  await page.check("#store-mgmt");
+  await page.click("#screen-about .back-btn");
+  await page.click("#btn-start");
+  assert.equal(await page.inputValue("#f-class-date"), "2026-12-23");
+  assert.ok(await page.isChecked("#store-mgmt"));
+  await page.click("#btn-about-submit");
+  await page.click('[data-inc="egg"]');
+  await page.click("#btn-review");
+  await page.click("#btn-edit-details");
+  await page.waitForSelector("#screen-about.active");
+  assert.equal(await page.inputValue("#f-class-date"), "2026-12-23");
+  assert.ok(await page.isChecked("#store-mgmt"));
+  await close();
 });

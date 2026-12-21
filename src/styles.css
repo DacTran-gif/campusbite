@@ -200,6 +200,18 @@ h1.headline { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; letter-sp
 }
 .field .error-msg.show { display: block; }
 
+/* Pickup store cards (About) */
+.store-list { margin-bottom: 18px; }
+.store-list .error-msg { color: var(--red); font-size: 0.82rem; margin-top: 5px; display: none; }
+.store-list .error-msg.show { display: block; }
+.store-list .field-hint { color: var(--text-muted); font-size: 0.82rem; margin-top: 8px; }
+.store-row label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.store-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.store-zh { font-weight: 600; }
+.store-hours { font-variant-numeric: tabular-nums; color: var(--text); font-size: 0.9rem; white-space: nowrap; }
+.store-en { color: var(--text-muted); font-size: 0.84rem; }
+.day-warning { margin: 0 0 16px; }
+
 .infobox {
   background: var(--infobox-bg);
   border: 1px solid var(--infobox-border);

@@ -58,3 +58,17 @@ export function slotStatus(store: Store, date: string, slot: string): SlotStatus
   if (s < toMin(open) || s >= toMin(close)) return "closed";
   return toMin(close) - s <= CLOSING_SOON_MIN ? "closing-soon" : "open";
 }
+
+// Taipei noon of the date, so the weekday never shifts with the device's time zone.
+const noonTaipei = (date: string) => new Date(`${date}T12:00:00+08:00`);
+
+/** e.g. "Saturday" / "星期六". locale is an HTML lang such as "en" or "zh-Hant-TW". */
+export function weekdayName(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "Asia/Taipei" }).format(noonTaipei(date));
+}
+
+/** e.g. "Mon, 28 Dec" / "12月28日 週一". */
+export function shortDate(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale.startsWith("zh") ? locale : "en-GB",
+    { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Taipei" }).format(noonTaipei(date));
+}

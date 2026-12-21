@@ -7,6 +7,7 @@ import {
 } from "./lib/logic.ts";
 import { todayISO } from "./lib/schedule.ts";
 import { SURVEY_CONFIG } from "./surveyConfig.ts";
+import type { StoreId } from "./stores.ts";
 import TopBar from "./components/TopBar.tsx";
 import Home from "./screens/Home.tsx";
 import About from "./screens/About.tsx";
@@ -26,7 +27,7 @@ const freshOrder = (): OrderState => ({
   nickname: "",
   classDate: todayISO(),
   classTime: DEFAULT_CLASS_TIME,
-  store: "dongli",
+  store: null,
   cart: {},
   slot: null,
   payment: "linepay",
@@ -34,7 +35,10 @@ const freshOrder = (): OrderState => ({
   survey: {},
 });
 
-const freshDraft = (): AboutDraft => ({ nickname: "", time: DEFAULT_CLASS_TIME, timeError: false });
+const freshDraft = (): AboutDraft => ({
+  nickname: "", date: todayISO(), time: DEFAULT_CLASS_TIME, store: null,
+  dateError: false, timeError: false, storeError: false,
+});
 
 /** The chosen pickup slot, or the first slot for the class time. */
 function effectiveSlot(order: OrderState): string {
@@ -44,7 +48,7 @@ function effectiveSlot(order: OrderState): string {
 
 /** Where a back/forward gesture may land, given the current order. */
 function allowedScreen(target: ScreenId, order: OrderState): ScreenId {
-  const hasOrder = cartCount(order.cart) > 0;
+  const hasOrder = cartCount(order.cart) > 0 && order.store !== null;
   if (target === "screen-thanks") return "screen-home";
   if ((target === "screen-review" || target === "screen-confirm" || target === "screen-survey") && !hasOrder) return "screen-home";
   if ((target === "screen-confirm" || target === "screen-survey") && !order.code) return "screen-review";
@@ -135,8 +139,8 @@ export default function App() {
     });
   }
 
-  function submitAbout(nickname: string, classTime: string) {
-    setOrder(o => ({ ...o, nickname, classTime, slot: classTime === o.classTime ? o.slot : null }));
+  function submitAbout(nickname: string, classDate: string, classTime: string, store: StoreId) {
+    setOrder(o => ({ ...o, nickname, classDate, classTime, store, slot: classTime === o.classTime ? o.slot : null }));
     if (editingDetails) {
       setEditingDetails(false);
       go("screen-review");
@@ -171,7 +175,7 @@ export default function App() {
     const survey = { ...current.survey, comment: (current.survey.comment || "").trim() };
 
     const config = window.__TEST_SURVEY_CONFIG__ ?? SURVEY_CONFIG;
-    const body = buildSubmission(
+    const body = current.store && buildSubmission(
       { lang, classDate: current.classDate, classTime: current.classTime, store: current.store, cart: current.cart, slot: effectiveSlot(current), payment: current.payment },
       survey, config);
     if (body) {
@@ -202,7 +206,7 @@ export default function App() {
       content = <Home T={T} onStart={() => go("screen-about")} />;
       break;
     case "screen-about":
-      content = <About T={T} draft={draft} editing={editingDetails}
+      content = <About T={T} lang={lang} draft={draft} editing={editingDetails}
                        onDraft={patch => setDraft(d => ({ ...d, ...patch }))} onBack={() => go("screen-home")} onSubmit={submitAbout} />;
       break;
     case "screen-menu":
@@ -214,7 +218,10 @@ export default function App() {
                         onSlot={slot => update({ slot })} onPayment={payment => update({ payment })}
                         onBack={() => go("screen-menu")} onEditCart={() => go("screen-menu")}
                         onEditDetails={() => {
-                          setDraft({ nickname: order.nickname, time: order.classTime, timeError: false });
+                          setDraft({
+                            nickname: order.nickname, date: order.classDate, time: order.classTime, store: order.store,
+                            dateError: false, timeError: false, storeError: false,
+                          });
                           setEditingDetails(true);
                           go("screen-about");
                         }}
