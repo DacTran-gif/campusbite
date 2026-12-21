@@ -1,4 +1,4 @@
-export interface RadioOption { id: string; value: string; label: string }
+export interface RadioOption { id: string; value: string; label: string; disabled?: boolean }
 
 interface Props {
   name: string;
@@ -12,9 +12,9 @@ export default function RadioGroup({ name, options, checked, onChange }: Props) 
   return (
     <>
       {options.map(o => (
-        <div className="radio-row" key={o.id}>
+        <div className={"radio-row" + (o.disabled ? " disabled" : "")} key={o.id}>
           <input type="radio" id={o.id} name={name} value={o.value}
-                 checked={o.value === checked} onChange={() => onChange(o.value)} />
+                 checked={o.value === checked} disabled={o.disabled} onChange={() => onChange(o.value)} />
           <label htmlFor={o.id}>{o.label}</label>
         </div>
       ))}

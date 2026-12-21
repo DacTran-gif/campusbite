@@ -5,9 +5,9 @@ import {
   DEFAULT_CLASS_TIME, buildSubmission, cartCount, pickupCode, pickupSlots,
   type ItemId, type SurveyConfig, type SurveyKey,
 } from "./lib/logic.ts";
-import { todayISO } from "./lib/schedule.ts";
+import { slotStatus, todayISO } from "./lib/schedule.ts";
 import { SURVEY_CONFIG } from "./surveyConfig.ts";
-import type { StoreId } from "./stores.ts";
+import { storeById, type StoreId } from "./stores.ts";
 import TopBar from "./components/TopBar.tsx";
 import Home from "./screens/Home.tsx";
 import About from "./screens/About.tsx";
@@ -40,10 +40,13 @@ const freshDraft = (): AboutDraft => ({
   dateError: false, timeError: false, storeError: false,
 });
 
-/** The chosen pickup slot, or the first slot for the class time. */
-function effectiveSlot(order: OrderState): string {
+/** The chosen pickup slot if the store is open then, else the first slot it is open; null if it is closed for all. */
+function effectiveSlot(order: OrderState): string | null {
   const slots = pickupSlots(order.classTime);
-  return order.slot && slots.includes(order.slot) ? order.slot : slots[0];
+  const store = order.store ? storeById(order.store) : null;
+  const usable = (s: string) => store !== null && slotStatus(store, order.classDate, s) !== "closed";
+  if (order.slot && slots.includes(order.slot) && usable(order.slot)) return order.slot;
+  return slots.find(usable) ?? null;
 }
 
 /** Where a back/forward gesture may land, given the current order. */
@@ -150,8 +153,9 @@ export default function App() {
   }
 
   function confirmOrder() {
-    if (cartCount(order.cart) === 0) return;
-    update({ slot: effectiveSlot(order), code: pickupCode() });
+    const slot = effectiveSlot(order);
+    if (cartCount(order.cart) === 0 || slot === null) return;
+    update({ slot, code: pickupCode() });
     go("screen-confirm");
   }
 
@@ -175,8 +179,9 @@ export default function App() {
     const survey = { ...current.survey, comment: (current.survey.comment || "").trim() };
 
     const config = window.__TEST_SURVEY_CONFIG__ ?? SURVEY_CONFIG;
-    const body = current.store && buildSubmission(
-      { lang, classDate: current.classDate, classTime: current.classTime, store: current.store, cart: current.cart, slot: effectiveSlot(current), payment: current.payment },
+    const slot = effectiveSlot(current);
+    const body = current.store && slot && buildSubmission(
+      { lang, classDate: current.classDate, classTime: current.classTime, store: current.store, cart: current.cart, slot, payment: current.payment },
       survey, config);
     if (body) {
       const ctrl = new AbortController();
@@ -214,8 +219,10 @@ export default function App() {
                       onReview={() => { if (cartCount(order.cart) > 0) go("screen-review"); }} />;
       break;
     case "screen-review":
-      content = <Review T={T} order={order} slot={effectiveSlot(order)}
-                        onSlot={slot => update({ slot })} onPayment={payment => update({ payment })}
+      if (!order.store) break;   // unreachable: allowedScreen sends the student home without a store
+      content = <Review T={T} lang={lang} order={{ ...order, store: order.store }} slot={effectiveSlot(order)}
+                        onSlot={slot => update({ slot })} onStore={store => update({ store })}
+                        onPayment={payment => update({ payment })}
                         onBack={() => go("screen-menu")} onEditCart={() => go("screen-menu")}
                         onEditDetails={() => {
                           setDraft({
@@ -228,7 +235,8 @@ export default function App() {
                         onConfirm={confirmOrder} />;
       break;
     case "screen-confirm":
-      content = <Confirm T={T} order={order} onFeedback={() => go("screen-survey")} onRestart={restart} />;
+      if (!order.store) break;
+      content = <Confirm T={T} lang={lang} order={{ ...order, store: order.store }} onFeedback={() => go("screen-survey")} onRestart={restart} />;
       break;
     case "screen-survey":
       content = <Survey T={T} answers={order.survey} error={surveyError} sending={sending}

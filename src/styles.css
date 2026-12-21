@@ -211,6 +211,23 @@ h1.headline { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; letter-sp
 .store-hours { font-variant-numeric: tabular-nums; color: var(--text); font-size: 0.9rem; white-space: nowrap; }
 .store-en { color: var(--text-muted); font-size: 0.84rem; }
 .day-warning { margin: 0 0 16px; }
+.store-name { display: inline-flex; flex-direction: column; gap: 1px; }
+
+/* Menu chips: text, never colour alone */
+.mi-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 2px; }
+.chip { display: inline-block; font-size: 0.72rem; font-weight: 600; line-height: 1.3; padding: 2px 7px; border-radius: 999px; border: 1px solid; }
+.chip-label { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.chip-prep { background: #f3f4f6; border-color: #e5e7eb; color: #374151; }
+.chip-prep.heat { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+#drinks-h { margin-top: 18px; }
+
+/* Review: closed slots and all-closed message */
+.radio-row.disabled, .radio-row.disabled label, .radio-row.disabled input { cursor: not-allowed; }
+.radio-row.disabled label { color: #5f6672; text-decoration: line-through; }
+.callout-red { background: var(--red-bg); border: 1px solid #fecaca; color: #991b1b; border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; margin: 12px 0; }
+.callout-red p { margin: 0 0 10px; }
+.btn-outline { background: #fff; color: #166534; border: 2px solid #15803d; }
+.btn-outline:hover { background: #f0fdf4; }
 
 .infobox {
   background: var(--infobox-bg);
