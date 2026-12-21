@@ -60,14 +60,14 @@ main { flex: 1; display: flex; flex-direction: column; }
   z-index: 10;
 }
 .topbar .appname { font-weight: 700; font-size: 1rem; display: inline-flex; align-items: center; gap: 8px; }
-.topbar .app-logo { border-radius: 7px; flex-shrink: 0; }
+.topbar .app-logo { flex-shrink: 0; }
 /* Narrow phones: the logo stands in for the name, so the top bar stays on one line.
    The name is still there for screen readers. */
 @media (max-width: 419px) {
   .topbar .appname { gap: 0; }
   .topbar .appname-text { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
 }
-.home-logo { display: block; margin: 0 auto 16px; border-radius: 24px; box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+.home-logo { display: block; margin: 0 auto 16px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.14)); }   /* follows the round logo, not its square box */
 .topbar .badge {
   font-size: 0.68rem;
   background: var(--badge-bg);
@@ -319,6 +319,7 @@ h1.headline { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; letter-sp
 .name-chip .label { font-weight: 600; }
 
 .note-italic { color: var(--text-muted); font-style: italic; font-size: 0.88rem; margin: 6px 0 2px; }
+:lang(zh) .note-italic { font-style: normal; }   /* Chinese has no true italic; slanted CJK looks broken */
 
 .fit-verdict {
   display: flex; align-items: flex-start; gap: 10px;

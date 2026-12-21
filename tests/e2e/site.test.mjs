@@ -634,7 +634,7 @@ test("language switch keeps date and store and re-translates hours notes", async
   await page.click("#btn-lang");
   assert.ok(await page.isChecked("#store-alumni"));
   assert.equal(await page.inputValue("#f-class-date"), "2026-12-25");
-  assert.ok((await page.textContent("#day-warning")).includes(t("zh", "warn.holiday", { name: "聖誕節" })));
+  assert.ok((await page.textContent("#day-warning")).includes(t("zh", "warn.holiday", { name: "行憲紀念日／聖誕節" })));
   assert.ok((await page.textContent("#class-date-info")).includes("星期五"));
   assert.equal(await page.textContent("#store-note"), t("zh", "about.storeNote"));
   await close();
@@ -809,5 +809,37 @@ test("after switching store, focus moves to the chosen pickup time", async () =>
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.activeElement && document.activeElement.id === "slot-0");
   assert.ok(await page.isChecked("#slot-0"));
+  await close();
+});
+
+// ---------- UI polish ----------
+
+test("the logo is a round PNG on a transparent background, with a shadow that follows its shape", async () => {
+  const { page, close } = await open();
+  const img = "#screen-home img.home-logo";
+  await page.waitForFunction(sel => document.querySelector(sel)?.complete, img);
+  const corners = await page.$eval(img, el => {
+    const c = document.createElement("canvas");
+    c.width = el.naturalWidth; c.height = el.naturalHeight;
+    const g = c.getContext("2d");
+    g.drawImage(el, 0, 0);
+    const a = (x, y) => g.getImageData(x, y, 1, 1).data[3];
+    const w = c.width - 1, h = c.height - 1;
+    return { corners: [a(0, 0), a(w, 0), a(0, h), a(w, h)], centre: a(w >> 1, h >> 1) };
+  });
+  assert.deepEqual(corners.corners, [0, 0, 0, 0]);
+  assert.equal(corners.centre, 255);
+  const style = await page.$eval(img, el => { const s = getComputedStyle(el); return { box: s.boxShadow, filter: s.filter }; });
+  assert.equal(style.box, "none");
+  assert.match(style.filter, /drop-shadow/);
+  await close();
+});
+
+test("notes are not slanted in Chinese (CJK has no real italic)", async () => {
+  const { page, close } = await open({ locale: "zh-TW" });
+  await reachReview(page);
+  assert.equal(await page.$eval("#pay-ahead-note", el => getComputedStyle(el).fontStyle), "normal");
+  await page.click("#btn-lang");
+  assert.equal(await page.$eval("#pay-ahead-note", el => getComputedStyle(el).fontStyle), "italic");
   await close();
 });

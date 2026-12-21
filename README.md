@@ -6,6 +6,12 @@ CampusBite_Group 5, Tunghai University GMBA marketing project.
 
 **Lunch between classes, no line.** CampusBite is a concept: students pre-order lunch from the campus 7-Eleven and pick it up between classes. This website lets real students try the idea on their phones and tell us what they think.
 
+| 1. Home | 2. Menu | 3. Review & pickup | 4. Confirmation |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/1-home.png" alt="Home screen: Lunch between classes, no line" width="200"> | <img src="docs/screenshots/2-menu.png" alt="Menu with high-protein, vegetarian and heated-for-you labels" width="200"> | <img src="docs/screenshots/3-review.png" alt="Review: pickup store, pickup times 15, 10 or 5 minutes before class, pay-ahead options" width="200"> | <img src="docs/screenshots/4-confirm.png" alt="Confirmation with pickup code, store and time" width="200"> |
+
+*Screens from the live site on a phone (English; every screen also has 中文).*
+
 > This is a student project and a demo only. No real order is placed, nothing is charged, and it is not an official 7-Eleven service.
 
 **Live site:** <https://dactran-gif.github.io/campusbite/> (once GitHub Pages is switched on, see below)
@@ -44,7 +50,7 @@ Each response contains the language, class date and time, pickup store, day type
 
 ## For the group: please check
 
-- **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). Please proofread it.
+- **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). It should sound like a Taiwanese student, not a translation: please review it with [docs/ZH_TW_REVIEW.md](docs/ZH_TW_REVIEW.md) (checklist and word list). `npm test` catches simplified characters and mainland-China words.
 - **Survey questions and answer choices:** the wording is in `src/lib/i18n.ts` (`survey.*`); the values that get sent (e.g. `1to2`) are in `src/screens/Survey.tsx` (`QUESTIONS`). If you change the choices, change both and update the list in `docs/SURVEY_SETUP.md` too.
 - **Store hours:** please check each store's hours at the counter (weekday and weekend). They come from the school's list, and the sources disagree for 管院 and 校友會館, so the site uses the earlier closing time for now. Correct them in `src/stores.ts` and set `verified: true`; the "not yet checked at the counter" note disappears once every store is verified.
 - **THU calendar:** `src/thuCalendar.ts` holds the 2026-27 holidays, exam weeks and vacations. Update it each school year.
@@ -67,7 +73,8 @@ The site is a [React](https://react.dev) app written in [TypeScript](https://www
 | `src/screens/` | One file per screen |
 | `src/components/` | Pieces shared by several screens |
 | `src/styles.css` | The look |
-| `src/assets/logo.png` | The logo (top bar and Home). To change it, replace this file with a square PNG |
+| `docs/screenshots/`, `scripts/screenshots.mjs` | The phone screenshots at the top of this README, and the script that retakes them |
+| `src/assets/logo.png` | The logo (top bar and Home): a square PNG with a transparent background. To change it, replace this file |
 | `public/favicon.png`, `public/apple-touch-icon.png` | The logo as the browser-tab icon and the phone home-screen icon |
 | `tests/e2e/` | Browser checks; unit checks sit next to the code (`*.test.ts`) |
 | `.github/workflows/deploy.yml` | Test, then publish to GitHub Pages |
@@ -94,4 +101,10 @@ npx playwright install chromium
 
 ```bash
 npm test
+```
+
+To retake the phone screenshots at the top of this README after changing the look:
+
+```bash
+npm run screenshots
 ```
