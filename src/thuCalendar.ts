@@ -28,10 +28,10 @@ export const THU_CALENDAR: CalendarEntry[] = [
   { from: "2026-10-10", kind: "holiday", en: "National Day", zh: "國慶日" },
   { from: "2026-10-25", kind: "holiday", en: "Taiwan Restoration Day", zh: "臺灣光復節" },
   { from: "2026-10-26", kind: "holiday", en: "Day off (adjusted)", zh: "調整放假" },
-  { from: "2026-10-29", kind: "holiday", en: "Sports Day", zh: "運動會" },
+  { from: "2026-10-29", kind: "holiday", en: "Sports Day", zh: "校運會" },
   { from: "2026-11-02", kind: "holiday", en: "THU Anniversary", zh: "校慶" },
-  { from: "2026-11-28", kind: "holiday", en: "Election day", zh: "選舉日" },
-  { from: "2026-12-25", kind: "holiday", en: "Christmas", zh: "聖誕節" },
+  { from: "2026-11-28", kind: "holiday", en: "Local election day", zh: "地方選舉投票日" },
+  { from: "2026-12-25", kind: "holiday", en: "Constitution Day / Christmas", zh: "行憲紀念日／聖誕節" },
 
   // Holidays / no class — Spring 2027
   { from: "2027-01-01", kind: "holiday", en: "New Year's Day", zh: "元旦" },
@@ -39,7 +39,7 @@ export const THU_CALENDAR: CalendarEntry[] = [
   { from: "2027-03-01", kind: "holiday", en: "Day off (adjusted)", zh: "調整放假" },
   { from: "2027-04-02", kind: "holiday", en: "Day off (adjusted)", zh: "調整放假" },
   { from: "2027-04-04", kind: "holiday", en: "Children's Day", zh: "兒童節" },
-  { from: "2027-04-05", kind: "holiday", en: "Tomb-Sweeping Day", zh: "清明節" },
+  { from: "2027-04-05", kind: "holiday", en: "Tomb-Sweeping Day", zh: "清明節（民族掃墓節）" },
   { from: "2027-04-06", kind: "holiday", en: "Day off (adjusted)", zh: "調整放假" },
   { from: "2027-04-07", kind: "holiday", en: "Self-Study Day", zh: "自主學習日" },
   { from: "2027-04-30", kind: "holiday", en: "Day off (adjusted)", zh: "調整放假" },

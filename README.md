@@ -44,7 +44,7 @@ Each response contains the language, class date and time, pickup store, day type
 
 ## For the group: please check
 
-- **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). Please proofread it.
+- **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). It should sound like a Taiwanese student, not a translation: please review it with [docs/ZH_TW_REVIEW.md](docs/ZH_TW_REVIEW.md) (checklist and word list). `npm test` catches simplified characters and mainland-China words.
 - **Survey questions and answer choices:** the wording is in `src/lib/i18n.ts` (`survey.*`); the values that get sent (e.g. `1to2`) are in `src/screens/Survey.tsx` (`QUESTIONS`). If you change the choices, change both and update the list in `docs/SURVEY_SETUP.md` too.
 - **Store hours:** please check each store's hours at the counter (weekday and weekend). They come from the school's list, and the sources disagree for 管院 and 校友會館, so the site uses the earlier closing time for now. Correct them in `src/stores.ts` and set `verified: true`; the "not yet checked at the counter" note disappears once every store is verified.
 - **THU calendar:** `src/thuCalendar.ts` holds the 2026-27 holidays, exam weeks and vacations. Update it each school year.

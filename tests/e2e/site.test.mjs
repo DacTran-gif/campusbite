@@ -634,7 +634,7 @@ test("language switch keeps date and store and re-translates hours notes", async
   await page.click("#btn-lang");
   assert.ok(await page.isChecked("#store-alumni"));
   assert.equal(await page.inputValue("#f-class-date"), "2026-12-25");
-  assert.ok((await page.textContent("#day-warning")).includes(t("zh", "warn.holiday", { name: "聖誕節" })));
+  assert.ok((await page.textContent("#day-warning")).includes(t("zh", "warn.holiday", { name: "行憲紀念日／聖誕節" })));
   assert.ok((await page.textContent("#class-date-info")).includes("星期五"));
   assert.equal(await page.textContent("#store-note"), t("zh", "about.storeNote"));
   await close();
