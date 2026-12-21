@@ -221,7 +221,7 @@ export default function App() {
     case "screen-review":
       if (!order.store) break;   // unreachable: allowedScreen sends the student home without a store
       content = <Review T={T} lang={lang} order={{ ...order, store: order.store }} slot={effectiveSlot(order)}
-                        onSlot={slot => update({ slot })} onStore={store => update({ store })}
+                        onSlot={slot => update({ slot })} onStore={store => { update({ store }); setDraft(d => ({ ...d, store, storeError: false })); }}
                         onPayment={payment => update({ payment })}
                         onBack={() => go("screen-menu")} onEditCart={() => go("screen-menu")}
                         onEditDetails={() => {

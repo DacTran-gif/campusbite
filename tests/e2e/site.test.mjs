@@ -783,3 +783,31 @@ test("confirmation shows both store names and the class date", async () => {
   assert.ok((await page.textContent("#confirm-date")).includes("12月22日"));
   await close();
 });
+
+// ---------- Final review fixes (Tunghai realism) ----------
+
+test("a store switched on Review is kept when going back to About", async () => {
+  const { page, close } = await open();
+  await reachMenu(page, { store: "mgmt", classDate: "2026-12-26", classTime: "18:00" });
+  await page.click('[data-inc="egg"]');
+  await page.click("#btn-review");
+  await page.click("#btn-switch-store");
+  await page.click("#screen-review .back-btn");
+  await page.click("#screen-menu .back-btn");
+  await page.waitForSelector("#screen-about.active");
+  assert.ok(await page.isChecked("#store-dongli"));
+  assert.ok(!(await page.isChecked("#store-mgmt")));
+  await close();
+});
+
+test("after switching store, focus moves to the chosen pickup time", async () => {
+  const { page, close } = await open();
+  await reachMenu(page, { store: "mgmt", classDate: "2026-12-26", classTime: "18:00" });
+  await page.click('[data-inc="egg"]');
+  await page.click("#btn-review");
+  await page.focus("#btn-switch-store");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => document.activeElement && document.activeElement.id === "slot-0");
+  assert.ok(await page.isChecked("#slot-0"));
+  await close();
+});

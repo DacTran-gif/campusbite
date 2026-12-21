@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import type { OrderState, Tr } from "../appTypes.ts";
 import { HTML_LANG, type Lang } from "../lib/i18n.ts";
 import { MENU, ORDER_PAYMENTS, cartLines, cartTotal, minutesToSpare, pickupSlots, type PaymentId } from "../lib/logic.ts";
@@ -29,6 +30,13 @@ export default function Review({ T, lang, order, slot, onSlot, onStore, onPaymen
   const allClosed = firstOpen === undefined;
   const suggestion = allClosed ? STORES.find(st => st.id !== store.id && slots.some(s => status(st, s) !== "closed")) : undefined;
   const closingSoon = slot !== null && status(store, slot) === "closing-soon";
+  // After "pick up at … instead" the button disappears; move focus to the pickup time it made available.
+  const focusSlot = useRef(false);
+  useEffect(() => {
+    if (!focusSlot.current) return;
+    focusSlot.current = false;
+    document.querySelector<HTMLInputElement>('#slot-fieldset input[name="slot"]:checked')?.focus();
+  });
   const heated = cartLines(order.cart).some(l => MENU.find(m => m.id === l.id)?.prep === "heat");
 
   return (
@@ -89,7 +97,7 @@ export default function Review({ T, lang, order, slot, onSlot, onStore, onPaymen
         <div className="callout-red" id="all-closed" role="alert">
           <p>{T("review.allClosed", { store: store.nameZh })}</p>
           {suggestion && (
-            <button type="button" className="btn btn-outline" id="btn-switch-store" onClick={() => onStore(suggestion.id)}>
+            <button type="button" className="btn btn-outline" id="btn-switch-store" onClick={() => { focusSlot.current = true; onStore(suggestion.id); }}>
               {T("review.switchStore", { store: suggestion.nameZh })}
             </button>
           )}
