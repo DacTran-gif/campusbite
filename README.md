@@ -17,9 +17,9 @@ The QR code above links to the live site. Use `assets/campusbite-qr.png` on post
 ## What students see
 
 1. **Home:** the problem and how CampusBite works, in 3 steps.
-2. **About you:** an optional nickname and the time their next class starts.
-3. **Menu:** 6 sample items with illustrative NT$ prices.
-4. **Review:** 3 pickup times that fit before their class, and a payment method (demo only).
+2. **About you:** an optional nickname, the class date and time, and which campus 7-Eleven to pick up from: 管院門市 (Management College Store), 校友會館門市 (Alumni Hall Store) or 東儷門市 (Dongli Store). Each store shows its hours for that date. The date follows the THU 2026-27 calendar, so holidays, no-afternoon days and vacations get a warning.
+3. **Menu:** 6 lunch items in a 2026-style 7-Eleven range (Simple Fit, Ohlala, golden boiled eggs…) with High-protein / Vegetarian / Mild labels and "Heated for you" or "Ready to eat", plus CITY CAFE / CITY TEA drinks. Prices are illustrative.
+4. **Review:** pickup 15, 10 or 5 minutes before class (time to walk and for the store to heat food). Times when the store is closed are greyed out, a store closing within 30 minutes is flagged, and if the store is closed for all three it suggests another store. Payment is cashless pay-ahead only (LINE Pay, icash Pay, Apple Pay, card, JKOPAY): paying cash at the register would mean queueing again. Demo only, nothing is charged.
 5. **Confirmation:** a pickup code and the estimated minutes saved.
 6. **Quick survey:** 4 questions and an optional comment.
 7. **Thank you.**
@@ -40,13 +40,16 @@ If the checks fail, nothing is published and the live site stays as it was.
 
 Follow [docs/SURVEY_SETUP.md](docs/SURVEY_SETUP.md). You create a Google Form and paste its codes into `src/surveyConfig.ts`. Until then, nothing is sent anywhere.
 
-Each response contains the language, class time, items, total, pickup time, minutes to spare, payment method and the survey answers. **The nickname is never sent.**
+Each response contains the language, class date and time, pickup store, day type, items, total, pickup time, minutes to spare, payment method and the survey answers. **The nickname is never sent.**
 
 ## For the group: please check
 
 - **Chinese text:** it's in `src/lib/i18n.ts` (the `zh` section). Please proofread it.
 - **Survey questions and answer choices:** the wording is in `src/lib/i18n.ts` (`survey.*`); the values that get sent (e.g. `1to2`) are in `src/screens/Survey.tsx` (`QUESTIONS`). If you change the choices, change both and update the list in `docs/SURVEY_SETUP.md` too.
-- **Fixed demo numbers:** pickup times are 10, 7 and 3 minutes before class, and "minutes saved" is a fixed estimate of 8. Both are in `src/lib/logic.ts`.
+- **Store hours:** please check each store's hours at the counter (weekday and weekend). They come from the school's list, and the sources disagree for 管院 and 校友會館, so the site uses the earlier closing time for now. Correct them in `src/stores.ts` and set `verified: true`; the "not yet checked at the counter" note disappears once every store is verified.
+- **THU calendar:** `src/thuCalendar.ts` holds the 2026-27 holidays, exam weeks and vacations. Update it each school year.
+- **Menu and prices:** in `src/lib/logic.ts` (`MENU`). The prices are illustrative; check them against the store if you want them exact.
+- **Fixed demo numbers:** pickup times are 15, 10 and 5 minutes before class, a store "closes soon" within 30 minutes, and "minutes saved" is a fixed estimate of 8. They are in `src/lib/logic.ts` and `src/lib/schedule.ts`.
 
 ## How it's built
 
@@ -56,7 +59,10 @@ The site is a [React](https://react.dev) app written in [TypeScript](https://www
 |---|---|
 | `src/surveyConfig.ts` | Google Form settings (the only file you need to edit) |
 | `src/lib/i18n.ts` | All text, in English and Traditional Chinese |
-| `src/lib/logic.ts` | Menu, prices, pickup times, totals, what gets sent |
+| `src/stores.ts` | The three campus stores and their opening hours |
+| `src/thuCalendar.ts` | The THU 2026-27 calendar: holidays, exam weeks, vacations |
+| `src/lib/logic.ts` | Menu, prices, pickup times, payments, totals, what gets sent |
+| `src/lib/schedule.ts` | Day type for a date, store hours, open / closing soon / closed pickup times |
 | `src/App.tsx` | Moves between screens, keeps the order, sends the survey |
 | `src/screens/` | One file per screen |
 | `src/components/` | Pieces shared by several screens |

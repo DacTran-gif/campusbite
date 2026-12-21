@@ -1,15 +1,20 @@
 import type { OrderState, Tr } from "../appTypes.ts";
+import { HTML_LANG, type Lang } from "../lib/i18n.ts";
 import { MINUTES_SAVED, cartTotal } from "../lib/logic.ts";
+import { shortDate } from "../lib/schedule.ts";
+import { storeById, type StoreId } from "../stores.ts";
 import OrderLines, { nt } from "../components/OrderLines.tsx";
+import StoreName from "../components/StoreName.tsx";
 
 interface Props {
   T: Tr;
-  order: OrderState;
+  lang: Lang;
+  order: OrderState & { store: StoreId };
   onFeedback: () => void;
   onRestart: () => void;
 }
 
-export default function Confirm({ T, order, onFeedback, onRestart }: Props) {
+export default function Confirm({ T, lang, order, onFeedback, onRestart }: Props) {
   return (
     <section className="screen active" id="screen-confirm" aria-labelledby="confirm-h">
       <div className="confirm-wrap">
@@ -30,7 +35,7 @@ export default function Confirm({ T, order, onFeedback, onRestart }: Props) {
           </div>
           <div className="hero-row">
             <span aria-hidden="true">🏪</span>
-            <span>{T("confirm.where")}</span>
+            <span id="confirm-store"><StoreName store={storeById(order.store)} /></span>
           </div>
           <div className="hero-sub">{T("confirm.show")}</div>
         </div>
@@ -42,6 +47,10 @@ export default function Confirm({ T, order, onFeedback, onRestart }: Props) {
           <div className="detail-row" style={{ padding: "4px 0" }}>
             <span className="icon" aria-hidden="true">👤</span>
             <span><span className="label">{T("confirm.name")}</span> <span id="confirm-name">{order.nickname || T("review.noNickname")}</span></span>
+          </div>
+          <div className="detail-row" style={{ padding: "4px 0" }}>
+            <span className="icon" aria-hidden="true">📅</span>
+            <span><span className="label">{T("confirm.date")}</span> <span id="confirm-date">{shortDate(order.classDate, HTML_LANG[lang])} · {order.slot}</span></span>
           </div>
           <div style={{ marginTop: 6 }}><OrderLines id="confirm-items" cart={order.cart} T={T} /></div>
           <div className="total-line" style={{ fontSize: "1rem" }}>
