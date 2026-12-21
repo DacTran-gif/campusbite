@@ -67,7 +67,7 @@ The site is a [React](https://react.dev) app written in [TypeScript](https://www
 | `src/screens/` | One file per screen |
 | `src/components/` | Pieces shared by several screens |
 | `src/styles.css` | The look |
-| `src/assets/logo.png` | The logo (top bar and Home). To change it, replace this file with a square PNG |
+| `src/assets/logo.png` | The logo (top bar and Home): a square PNG with a transparent background. To change it, replace this file |
 | `public/favicon.png`, `public/apple-touch-icon.png` | The logo as the browser-tab icon and the phone home-screen icon |
 | `tests/e2e/` | Browser checks; unit checks sit next to the code (`*.test.ts`) |
 | `.github/workflows/deploy.yml` | Test, then publish to GitHub Pages |
