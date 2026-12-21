@@ -7,22 +7,25 @@ Until you finish these steps, the website sends nothing. Students still see the 
 ## 1. Create the form (about 10 minutes)
 
 1. Go to <https://forms.google.com> and create a blank form, for example "CampusBite test responses".
-2. Add **12 questions**. Make every one **Short answer**, and don't make any of them required. Name them like this, in this order:
+2. Add **15 questions**. Make every one **Short answer**, and don't make any of them required. Name them like this, in this order:
 
    | # | Question title | What the site sends |
    |---|---|---|
    | 1 | Language | `en` or `zh` |
    | 2 | Class time | e.g. `13:00` |
-   | 3 | Items | e.g. `sandwich x1, milktea x2` |
-   | 4 | Total (NT$) | e.g. `115` |
-   | 5 | Pickup time | e.g. `12:53` |
-   | 6 | Minutes to spare | `10`, `7` or `3` |
-   | 7 | Payment in demo | e.g. `jkopay` |
+   | 3 | Items | e.g. `chicken x1, citytea x2` |
+   | 4 | Total (NT$) | e.g. `159` |
+   | 5 | Pickup time | e.g. `12:50` |
+   | 6 | Minutes to spare | `15`, `10` or `5` |
+   | 7 | Payment in demo | `linepay`, `icashpay`, `applepay`, `card` or `jkopay` (pay-ahead only) |
    | 8 | Q1 How likely to use (1-5) | `1`–`5` |
    | 9 | Q2 Fee willing to pay | `no`, `5`, `10`, `15+` |
    | 10 | Q3 Usual payment at 7-Eleven | e.g. `linepay` |
    | 11 | Q4 Lunch between classes | `never`, `1to2`, `3to4`, `daily` (written this way so Sheets doesn't turn them into dates) |
    | 12 | Q5 Comment | free text |
+   | 13 | Class date | e.g. `2026-12-21` |
+   | 14 | Pickup store | `mgmt` (管院門市), `alumni` (校友會館門市) or `dongli` (東儷門市) |
+   | 15 | Day type | `weekday`, `weekend`, `holiday`, `vacation`, `noAfternoon` or `outside` (from the THU 2026-27 calendar) |
 
    Use **Short answer** even for the multiple-choice questions. The website already shows the choices, and short answers accept whatever it sends.
 3. Open the **Settings** tab and turn these **off**:
@@ -36,7 +39,7 @@ Until you finish these steps, the website sends nothing. Students still see the 
 ## 2. Find the form's codes
 
 1. In the form's ⋮ menu, choose **Get pre-filled link**.
-2. Type something into every question (for example `a1`, `a2`, … `a12`), then click **Get link** → **Copy link**.
+2. Type something into every question (for example `a1`, `a2`, … `a15`), then click **Get link** → **Copy link**.
 3. Paste the link into a note. It looks like this:
 
    ```
@@ -57,7 +60,10 @@ export const SURVEY_CONFIG: SurveyConfig = {
     lang: "entry.111111",      // the code next to a1
     classTime: "entry.222222", // a2
     items: "entry.333333",     // a3
-    // ... and so on, in the same order as the table above
+    // ... and so on, in the same order as the table above, ending with:
+    classDate: "entry.131313", // a13
+    store: "entry.141414",     // a14
+    dayType: "entry.151515",   // a15
   },
 };
 ```
